@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+/* Night mode is toggled by adding .night to <html> (see useNightMode). */
+@custom-variant night (&:where(.night, .night *));
+
+@theme {
+  --font-sans: ui-sans-serif, -apple-system, 'SF Pro Text', system-ui, sans-serif;
+  --color-brand-50: #eff6ff;
+  --color-brand-600: #2563eb;
+  --color-brand-800: #1e40af;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+.night body,
+html.night {
+  @apply bg-slate-950 text-slate-100;
+}
+
+/* Respect the iPhone notch / home indicator in standalone mode. */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

@@ -1,0 +1,36 @@
+# Family Hub — notes for Claude
+
+A family organiser web app (PWA). Shown mainly on a kitchen iPad on the wall, and used and edited on family iPhones.
+The full plan is in `docs/plan.md`. Read it at the start of every session and confirm which phase we're on.
+
+## Stack
+- React 19 + TypeScript + Vite, Tailwind CSS v4, vite-plugin-pwa, react-router
+- Supabase: Postgres, Auth (magic link), Realtime, Edge Functions, pg_cron
+- Hosting: Cloudflare Pages (free tier allows commercial use)
+- Tests: Vitest + Testing Library (unit), Playwright with iPad and iPhone viewports (e2e), SQL tests for RLS
+
+## Commands
+- `npm run dev` runs the app at http://localhost:5173
+- `npm test` runs the unit tests
+- `npm run test:e2e` runs the Playwright tests (builds and previews first)
+- `npm run typecheck` / `npm run lint` / `npm run build`
+- `npx supabase start` runs the local backend (needs Docker); `npx supabase db reset` reapplies migrations
+
+## Rules that matter
+- **Multi-household from day one.** Every table has `household_id`, and row-level security limits users to their own household. Never write a table without RLS policies and an SQL test proving another household can't read it.
+- **Secrets stay server-side.** The browser only gets the Supabase URL and anon key. Google client secrets, refresh tokens and encryption keys live in Supabase secrets and Edge Functions only. Never commit `.env*` files.
+- **Time:** store UTC (`timestamptz`) and display in the household timezone (Europe/London by default). Recurrence uses iCalendar RRULE strings. Test anything near the March and October clock changes.
+- **UK conventions:** British English, 24-hour clock, DD Month dates, metric units in recipes, week starts Monday.
+- **iPad first:** touch targets at least 44px, landscape side rail; iPhone gets the bottom tab bar. The `night:` Tailwind variant gives the dark theme for the wall display.
+- **Free tiers only.** Don't add any service or dependency that needs payment.
+
+## Layout
+- `src/features/<area>/`: one folder per feature (today, calendar, lists, chores, meals)
+- `src/components/`: shared UI; `src/hooks/`, `src/lib/`: shared logic
+- `supabase/migrations/`, `supabase/functions/`, `supabase/tests/`
+- `e2e/`: Playwright specs
+
+## How we work
+- One branch per phase; small commits per feature; explain the diff before merging.
+- Plan first for schema, security, sync and timezone work.
+- Run `npm test && npm run typecheck && npm run build` before saying anything is done.

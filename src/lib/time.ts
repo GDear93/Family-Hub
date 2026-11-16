@@ -1,0 +1,29 @@
+/** Household timezone. Phase 1 moves this onto the households table. */
+export const HOUSEHOLD_TZ = 'Europe/London'
+
+/** Hour (0-23) of `date` in the household timezone, independent of the device's own timezone. */
+export function hourInZone(date: Date, timeZone = HOUSEHOLD_TZ): number {
+  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(date)
+  return Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
+}
+
+/** Night runs 21:00–06:59 by default: the wall display dims to a dark theme. */
+export function isNight(date: Date, startHour = 21, endHour = 7, timeZone = HOUSEHOLD_TZ): boolean {
+  const h = hourInZone(date, timeZone)
+  return startHour > endHour ? h >= startHour || h < endHour : h >= startHour && h < endHour
+}
+
+export function greeting(date: Date, timeZone = HOUSEHOLD_TZ): string {
+  const h = hourInZone(date, timeZone)
+  if (h < 12) return 'Good morning'
+  if (h < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
+export function formatClock(date: Date, timeZone = HOUSEHOLD_TZ): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).format(date)
+}
+
+export function formatLongDate(date: Date, timeZone = HOUSEHOLD_TZ): string {
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(date)
+}
