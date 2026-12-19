@@ -54,6 +54,12 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 select public.create_household('Household B', 'Bob') as hh_b \gset
 reset role;
 
+-- --- signed-in users can use the tables through the API (explicit grants) ----------
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.ok((select count(*) from public.members where user_id = '00000000-0000-0000-0000-0000000000a1') = 1, 'signed-in user can read their own member row');
+select pg_temp.ok((select count(*) from public.households) = 1, 'signed-in user can read their household');
+reset role;
+
 -- --- creating a household -------------------------------------------------------
 select pg_temp.ok((select name from public.households where id = :'hh_a') = 'Household A', 'household name is trimmed');
 select pg_temp.ok((select role::text from public.members where household_id = :'hh_a' and user_id = '00000000-0000-0000-0000-0000000000a1') = 'adult', 'creator becomes an adult member');
