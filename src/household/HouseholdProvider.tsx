@@ -19,7 +19,7 @@ async function fetchHousehold(userId: string | null): Promise<Loaded> {
 
   const { data: mine, error: mineError } = await supabase
     .from('members')
-    .select(`${MEMBER_COLUMNS}, household:households(id, name, timezone)`)
+    .select(`${MEMBER_COLUMNS}, household:households(id, name, timezone, location_name, latitude, longitude)`)
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
     .limit(1)

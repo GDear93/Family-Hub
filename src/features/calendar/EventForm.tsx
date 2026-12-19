@@ -30,6 +30,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
   const [initialStartTime] = useState(() => (start ? timeIn(start, tz) : roundedNextHour(new Date(), tz)))
   const [title, setTitle] = useState(event?.title ?? '')
   const [allDay, setAllDay] = useState(event?.all_day ?? false)
+  const [countdown, setCountdown] = useState(event?.countdown ?? false)
   const [date, setDate] = useState(start ? dateIn(start, tz) : defaultDate)
   const [startTime, setStartTime] = useState(initialStartTime)
   const [endTime, setEndTime] = useState(end && !event?.all_day ? timeIn(end, tz) : `${String((Number(initialStartTime.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00`)
@@ -62,6 +63,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
       rrule: rruleFor(repeat, date),
       location: location.trim() || null,
       notes: notes.trim() || null,
+      countdown,
     }
     try {
       let id = event?.id
@@ -110,6 +112,10 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" className="h-6 w-6" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
         <span className="text-base">All day</span>
+      </label>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="h-6 w-6" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} />
+        <span className="text-base">Count down to this on the Today screen</span>
       </label>
 
       <div className="grid gap-3 sm:grid-cols-3">

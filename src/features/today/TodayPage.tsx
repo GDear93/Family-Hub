@@ -11,6 +11,8 @@ import { expandEvents, onDay, timeLabel } from '../calendar/expand'
 import { useEvents } from '../calendar/useEvents'
 import { useMeals } from '../meals/useMeals'
 import { SLOTS } from '../meals/slots'
+import { countdownLabel, upcomingCountdowns } from '../calendar/countdowns'
+import { WeatherCard } from './WeatherCard'
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
 
@@ -40,6 +42,7 @@ export function TodayPage() {
   const tz = household?.timezone ?? 'Europe/London'
   const meals = useMeals(household?.id, today, today)
   const todaysEvents = onDay(expandEvents(events.data, today, today, tz), today, tz)
+  const countdowns = upcomingCountdowns(events.data, today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
   // Display mode keeps the screen awake: meant for the kitchen iPad.
@@ -70,6 +73,23 @@ export function TodayPage() {
       </header>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {household && (
+          <Card title="Weather">
+            <WeatherCard household={household} />
+          </Card>
+        )}
+        {countdowns.length > 0 && (
+          <Card title="Countdowns" to="/calendar">
+            <ul className="space-y-2">
+              {countdowns.map((c) => (
+                <li key={c.key} className="flex items-baseline justify-between gap-3">
+                  <span className="text-lg">{c.title}</span>
+                  <span className="shrink-0 text-2xl font-semibold tabular-nums">{countdownLabel(c.days)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <Card title="Today's events" to="/calendar">
           {todaysEvents.length === 0 ? (
             'Nothing planned today.'
