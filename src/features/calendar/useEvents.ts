@@ -1,0 +1,23 @@
+import { unwrap, useLiveQuery } from '../../hooks/useLiveQuery'
+import { supabase } from '../../lib/supabase'
+import type { CalendarEvent } from '../../lib/types'
+
+/** All household events (a family calendar is small enough to load whole), kept live. */
+export function useEvents(householdId: string | null | undefined) {
+  return useLiveQuery<CalendarEvent[]>(
+    'events',
+    householdId,
+    ['events', 'event_members'],
+    async () => {
+      if (!supabase || !householdId) return []
+      const res = await supabase
+        .from('events')
+        .select('id, title, notes, location, all_day, starts_at, ends_at, rrule, exdates, event_members(member_id)')
+        .eq('household_id', householdId)
+        .order('starts_at')
+      type Row = Omit<CalendarEvent, 'member_ids'> & { event_members: { member_id: string }[] }
+      return (unwrap(res) as Row[]).map(({ event_members, ...e }) => ({ ...e, exdates: e.exdates ?? [], member_ids: event_members.map((m) => m.member_id) }))
+    },
+    [],
+  )
+}

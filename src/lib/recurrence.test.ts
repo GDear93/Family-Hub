@@ -18,7 +18,7 @@ describe('date helpers', () => {
 
 describe('parseRRule / toRRule', () => {
   it('round-trips the supported shapes', () => {
-    for (const rule of ['ONCE', 'FREQ=DAILY', 'FREQ=DAILY;INTERVAL=3', 'FREQ=WEEKLY;BYDAY=MO,WE,FR', 'FREQ=WEEKLY;BYDAY=SA;INTERVAL=2']) {
+    for (const rule of ['FREQ=MONTHLY', 'FREQ=YEARLY;INTERVAL=2', 'ONCE', 'FREQ=DAILY', 'FREQ=DAILY;INTERVAL=3', 'FREQ=WEEKLY;BYDAY=MO,WE,FR', 'FREQ=WEEKLY;BYDAY=SA;INTERVAL=2']) {
       expect(toRRule(parseRRule(rule))).toBe(rule)
     }
   })
@@ -62,6 +62,22 @@ describe('occursOn', () => {
     expect(occursOn('ONCE', '2026-12-24', '2026-12-25')).toBe(false)
   })
 
+  it('monthly events skip months without that day', () => {
+    const rent = 'FREQ=MONTHLY'
+    expect(occursOn(rent, '2026-01-31', '2026-03-31')).toBe(true)
+    expect(occursOn(rent, '2026-01-31', '2026-02-28')).toBe(false)
+    expect(occursOn(rent, '2026-01-31', '2026-04-30')).toBe(false)
+    expect(occursOn('FREQ=MONTHLY;INTERVAL=3', '2026-01-15', '2026-04-15')).toBe(true)
+    expect(occursOn('FREQ=MONTHLY;INTERVAL=3', '2026-01-15', '2026-03-15')).toBe(false)
+  })
+
+  it('yearly events repeat on the same date; 29 February only in leap years', () => {
+    expect(occursOn('FREQ=YEARLY', '2023-11-12', '2027-11-12')).toBe(true)
+    expect(occursOn('FREQ=YEARLY', '2023-11-12', '2027-11-13')).toBe(false)
+    expect(occursOn('FREQ=YEARLY', '2024-02-29', '2027-02-28')).toBe(false)
+    expect(occursOn('FREQ=YEARLY', '2024-02-29', '2028-02-29')).toBe(true)
+  })
+
   it('weekly with no days never occurs', () => {
     expect(occursOn('FREQ=WEEKLY', '2026-12-01', '2026-12-22')).toBe(false)
   })
@@ -75,5 +91,8 @@ describe('describeRepeat', () => {
     expect(describeRepeat('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', '2026-12-19')).toBe('Weekdays')
     expect(describeRepeat('FREQ=WEEKLY;BYDAY=TH;INTERVAL=2', '2026-12-19')).toBe('Every 2 weeks on Thu')
     expect(describeRepeat('ONCE', '2026-12-20')).toBe('Once on 20 December')
+    expect(describeRepeat('FREQ=MONTHLY', '2026-12-21')).toBe('Every month on the 21st')
+    expect(describeRepeat('FREQ=MONTHLY', '2026-12-12')).toBe('Every month on the 12th')
+    expect(describeRepeat('FREQ=YEARLY', '2023-11-12')).toBe('Every year on 12 November')
   })
 })

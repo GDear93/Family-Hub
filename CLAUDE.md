@@ -15,11 +15,13 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - `npm run test:e2e` runs the Playwright tests (builds and previews first)
 - `npm run typecheck` / `npm run lint` / `npm run build`
 - `npx supabase start` runs the local backend (needs Docker); `npx supabase db reset` reapplies migrations
-- `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase). Without Docker: plain Postgres + `supabase/tests/local-shim.sql` + the migrations
+- `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase)
+- `scripts/test-db-local.sh` runs them without Docker on plain Postgres, in strict mode (no default grants, like the hosted project) and lenient mode (broad default grants, like local Supabase). Both must pass
 - Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
 
 ## Rules that matter
 - **Auth:** email + password with "Confirm email" off (free-tier Supabase can't edit email templates without custom SMTP, and magic links open Safari rather than the Home Screen app on iOS). Password reset uses Supabase's default email; the app shows a new-password screen on the PASSWORD_RECOVERY event. Users join a household only via `create_household()` or `accept_invite()`.
+- **Grants:** grant exactly what the app needs, and `revoke update` on a table before granting column-level updates (column grants don't narrow a table-wide grant).
 - **Multi-household from day one.** Every table has `household_id`, and row-level security limits users to their own household. Never write a table without RLS policies and an SQL test proving another household can't read it.
 - **Secrets stay server-side.** The browser only gets the Supabase URL and publishable key (sb_publishable_…). Google client secrets, refresh tokens and encryption keys live in Supabase secrets and Edge Functions only. Never commit `.env*` files.
 - **Time:** store UTC (`timestamptz`) and display in the household timezone (Europe/London by default). Recurrence uses iCalendar RRULE strings. Test anything near the March and October clock changes.

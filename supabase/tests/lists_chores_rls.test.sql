@@ -35,7 +35,8 @@ select pg_temp.ok((select assignee_id from public.list_items where text = 'Book 
 select pg_temp.throws(format($q$insert into public.list_items (household_id, list_id, text) values (%L, %L, 'Sneaky')$q$, :'hh_a', :'list_b'), 'cannot add an item to another household''s list using own household_id');
 select pg_temp.throws(format($q$insert into public.list_items (household_id, list_id, text) values (%L, %L, 'Sneaky')$q$, :'hh_b', :'list_b'), 'cannot add an item to another household directly');
 select pg_temp.throws(format($q$insert into public.list_items (household_id, list_id, text, assignee_id) values (%L, %L, 'Sneaky', %L)$q$, :'hh_a', :'todo_a', :'member_b'), 'cannot assign a to-do to another household''s member');
-select pg_temp.throws(format($q$update public.list_items set list_id = %L$q$, :'list_b'), 'list_id cannot be edited');
+select pg_temp.throws(format($q$update public.list_items set list_id = %L$q$, :'todo_a'), 'list_id cannot be edited, even within the household');
+select pg_temp.throws($q$update public.list_items set created_by = null$q$, 'created_by cannot be edited');
 select pg_temp.throws(format($q$update public.list_items set household_id = %L$q$, :'hh_b'), 'household_id cannot be edited');
 select pg_temp.throws(format($q$insert into public.list_items (household_id, list_id, text) values (%L, %L, '   ')$q$, :'hh_a', :'list_a'), 'blank items are rejected');
 reset role;
@@ -58,6 +59,7 @@ select pg_temp.ok((select count(*) from public.chore_assignees) = 1, 'chore can 
 insert into public.chore_completions (household_id, chore_id, due_date, completed_by) values (:'hh_a', :'chore_a', '2026-12-19', :'arthur');
 select pg_temp.throws(format($q$insert into public.chore_completions (household_id, chore_id, due_date) values (%L, %L, '2026-12-19')$q$, :'hh_a', :'chore_a'), 'a chore can only be completed once per day');
 select pg_temp.throws(format($q$insert into public.chore_assignees (household_id, chore_id, member_id) values (%L, %L, %L)$q$, :'hh_a', :'chore_a', :'member_b'), 'cannot assign a chore to another household''s member');
+select pg_temp.throws($q$update public.chore_completions set due_date = '2026-12-20'$q$, 'completions cannot be edited, only added or removed');
 delete from public.chore_completions where chore_id = :'chore_a';
 select pg_temp.ok((select count(*) from public.chore_completions) = 0, 'a completion can be undone');
 reset role;
