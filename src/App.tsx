@@ -7,6 +7,7 @@ import { CalendarPage } from './features/calendar/CalendarPage'
 import { ChoresPage } from './features/chores/ChoresPage'
 import { FamilyPage } from './features/family/FamilyPage'
 import { ListsPage } from './features/lists/ListsPage'
+import { MealsPage } from './features/meals/MealsPage'
 import { TodayPage } from './features/today/TodayPage'
 import { HouseholdProvider } from './household/HouseholdProvider'
 
@@ -22,7 +23,7 @@ export default function App() {
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="lists" element={<ListsPage />} />
                 <Route path="chores" element={<ChoresPage />} />
-                <Route path="meals" element={<Placeholder title="Meals" phase={5} />} />
+                <Route path="meals" element={<MealsPage />} />
                 <Route path="family" element={<FamilyPage />} />
                 <Route path="*" element={<Placeholder title="Not found" phase={0} />} />
               </Route>

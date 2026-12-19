@@ -67,3 +67,31 @@ export interface CalendarEvent {
   exdates: string[]
   member_ids: string[]
 }
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner'
+
+export interface RecipeIngredient {
+  id: string
+  sort: number
+  quantity: number | null
+  unit: string | null
+  name: string
+}
+
+export interface Recipe {
+  id: string
+  title: string
+  servings: number
+  method: string | null
+  notes: string | null
+  source_url: string | null
+  ingredients: RecipeIngredient[]
+}
+
+export interface PlannedMeal {
+  id: string
+  date: string
+  slot: MealSlot
+  recipe_id: string | null
+  note: string | null
+}

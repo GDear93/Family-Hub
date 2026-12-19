@@ -9,6 +9,8 @@ import { useChores } from '../chores/useChores'
 import { useLists } from '../lists/useLists'
 import { expandEvents, onDay, timeLabel } from '../calendar/expand'
 import { useEvents } from '../calendar/useEvents'
+import { useMeals } from '../meals/useMeals'
+import { SLOTS } from '../meals/slots'
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
 
@@ -36,6 +38,7 @@ export function TodayPage() {
   const lists = useLists(household?.id)
   const events = useEvents(household?.id)
   const tz = household?.timezone ?? 'Europe/London'
+  const meals = useMeals(household?.id, today, today)
   const todaysEvents = onDay(expandEvents(events.data, today, today, tz), today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
@@ -87,7 +90,24 @@ export function TodayPage() {
             </ul>
           )}
         </Card>
-        <Card title="Meals">Nothing planned. Meal planner arrives in phase 5.</Card>
+        <Card title="Meals" to="/meals">
+          {meals.data.plan.length === 0 ? (
+            'Nothing planned today.'
+          ) : (
+            <ul className="space-y-2">
+              {SLOTS.map(({ slot, label }) => {
+                const planned = meals.data.plan.filter((m) => m.slot === slot)
+                if (planned.length === 0) return null
+                return (
+                  <li key={slot}>
+                    <span className="block text-sm text-slate-500">{label}</span>
+                    <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{planned.map((m) => meals.data.recipes.find((r) => r.id === m.recipe_id)?.title ?? m.note).join(', ')}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
         <Card title="Chores" to="/chores">
           {household ? (
             <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
