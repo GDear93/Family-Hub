@@ -17,6 +17,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - `npx supabase start` runs the local backend (needs Docker); `npx supabase db reset` reapplies migrations
 - `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase)
 - `scripts/test-db-local.sh` runs them without Docker on plain Postgres, in strict mode (no default grants, like the hosted project) and lenient mode (broad default grants, like local Supabase). Both must pass
+- Backups: `Backup` workflow nightly (dump, restore test, 30-day artifacts); restore steps in `docs/restore.md`
 - Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
 
 ## Rules that matter

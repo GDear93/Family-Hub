@@ -44,7 +44,9 @@ Every table has household_id and RLS.
 - [x] Discover live (19 Dec 2026)
 - [x] Open sign-up switched off (19 Dec 2026); only George and his partner had accounts
 - [x] Invite-only sign-up built (branch `invite-only`)
-- [ ] Invite-only sign-up live
+- [x] Invite-only sign-up live (19 Dec 2026); verified an uninvited sign-up gets 403
+- [x] Nightly backup with restore test and keep-alive (branch `backups`), see docs/restore.md
+- [ ] Backups live
 - Before any public release: TheMealDB needs a supporter key (one-off, about £10); the shared test key "1" is for personal use.
 - Later option discussed: "Find on BBC Good Food" search shortcut. Bulk-copying recipe sites ruled out (copyright/terms).
 
