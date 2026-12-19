@@ -20,6 +20,10 @@ import { Discover } from './Discover'
 
 type Tab = 'plan' | 'recipes' | 'discover'
 
+// TheMealDB Discover tab is hidden for now (George prefers other recipe sources). Set to true to bring it back.
+const SHOW_DISCOVER = false
+const TABS: [Tab, string][] = [['plan', 'Meal plan'], ['recipes', 'Recipes'], ...(SHOW_DISCOVER ? ([['discover', 'Discover']] as [Tab, string][]) : [])]
+
 function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: string; recipe: Recipe; today: string; onDone: () => void }) {
   const [date, setDate] = useState(today)
   const [slot, setSlot] = useState<MealSlot>('dinner')
@@ -96,7 +100,7 @@ export function MealsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-semibold">Meals</h1>
         <div role="tablist" aria-label="Meals" className="flex rounded-full bg-slate-200 p-1 night:bg-slate-800">
-          {([['plan', 'Meal plan'], ['recipes', 'Recipes'], ['discover', 'Discover']] as [Tab, string][]).map(([t, label]) => (
+          {TABS.map(([t, label]) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-medium ${tab === t ? 'bg-white shadow-sm night:bg-slate-950' : 'text-slate-600 night:text-slate-400'}`}>
               {label}
             </button>
@@ -146,7 +150,7 @@ export function MealsPage() {
         </>
       )}
 
-      {tab === 'discover' && (
+      {SHOW_DISCOVER && tab === 'discover' && (
         <Discover
           householdId={household.id}
           savedRecipes={data.recipes}
