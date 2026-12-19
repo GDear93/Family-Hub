@@ -55,3 +55,32 @@ describe('ListsPage', () => {
     await waitFor(() => expect(fake.calls.some((c) => c.table === 'list_items' && c.method === 'update' && (c.args[0] as { done: boolean }).done === true)).toBe(true))
   })
 })
+
+describe('ListsPage custom lists', () => {
+  it('creates a new to-do list', async () => {
+    render(<Providers household={{ household, me, members: [me] }}><ListsPage /></Providers>)
+    await screen.findByText('Milk')
+    fireEvent.click(screen.getByRole('button', { name: '+ New list' }))
+    fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'Holiday packing ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create list' }))
+    await waitFor(() => expect(fake.calls).toContainEqual({ table: 'lists', method: 'insert', args: [{ household_id: 'h1', name: 'Holiday packing', kind: 'todo', sort: 2 }] }))
+  })
+
+  it('protects the only shopping list from deletion', async () => {
+    render(<Providers household={{ household, me, members: [me] }}><ListsPage /></Providers>)
+    await screen.findByText('Milk')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit this list' }))
+    expect(screen.getByText(/only shopping list/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete list' })).not.toBeInTheDocument()
+  })
+
+  it('deletes another list after confirmation', async () => {
+    render(<Providers household={{ household, me, members: [me] }}><ListsPage /></Providers>)
+    await screen.findByText('Milk')
+    fireEvent.click(screen.getByRole('tab', { name: /To-do/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit this list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }))
+    fireEvent.click(screen.getByRole('button', { name: /Tap to delete it and its 1 item/ }))
+    await waitFor(() => expect(fake.calls.some((c) => c.table === 'lists' && c.method === 'delete')).toBe(true))
+  })
+})
