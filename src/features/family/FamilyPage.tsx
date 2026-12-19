@@ -1,8 +1,9 @@
 import { WeatherLocation } from './WeatherLocation'
+import { Appearance } from './Appearance'
 import { DeviceNotifications, NotificationSettings } from './Notifications'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
-import { Button, Card, ErrorText, TextField } from '../../components/ui'
+import { Button, Card, ErrorText, TextField, PageHeader } from '../../components/ui'
 import { useHousehold } from '../../household/context'
 import { SetPasswordForm } from '../auth/SetPasswordForm'
 import { AppAccess } from './AppAccess'
@@ -139,7 +140,7 @@ function InviteAdult({ householdId }: { householdId: string }) {
       <p className="text-slate-600 night:text-slate-400">Each code works once and lasts 7 days. The other adult signs in with their own email and enters it.</p>
       {code ? (
         <>
-          <p className="rounded-xl bg-slate-100 py-4 text-center font-mono text-3xl tracking-widest night:bg-slate-800" data-testid="invite-code">
+          <p className="rounded-control bg-slate-100 py-4 text-center font-mono text-3xl tracking-widest night:bg-slate-800" data-testid="invite-code">
             {formatInviteCode(code)}
           </p>
           <div className="flex gap-2">
@@ -167,7 +168,7 @@ export function FamilyPage() {
   if (!configured || !household || !me) {
     return (
       <div className="mx-auto max-w-3xl p-6 md:p-10">
-        <h1 className="text-3xl font-semibold">Family</h1>
+        <PageHeader title="Family" section="family" />
         <p className="mt-2 text-slate-500">Connect the app to Supabase to manage your family.</p>
       </div>
     )
@@ -177,10 +178,7 @@ export function FamilyPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6 md:p-10">
-      <header>
-        <h1 className="text-3xl font-semibold">{household.name}</h1>
-        <p className="mt-1 text-slate-500">Signed in as {session?.user.email}</p>
-      </header>
+      <PageHeader title={household.name} section="family" subtitle={`Signed in as ${session?.user.email ?? ''}`} />
       <ErrorText>{error}</ErrorText>
 
       <Card title="Members">
@@ -203,6 +201,10 @@ export function FamilyPage() {
       )}
 
       <AppAccess />
+
+      <Card title="Appearance">
+        <Appearance />
+      </Card>
 
       <Card title="Notifications">
         <div className="space-y-6">

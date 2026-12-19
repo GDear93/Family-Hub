@@ -1,13 +1,109 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/manrope';
 
 /* Night mode is toggled by adding .night to <html> (see useNightMode). */
 @custom-variant night (&:where(.night, .night *));
 
+/*
+ * Themes. The app is written with Tailwind's slate (neutrals) and brand (accent) colours;
+ * each theme swaps those palettes, the font, corner radius, shadows and section colours via
+ * CSS variables on <html data-theme="…">. So every screen follows the theme without
+ * per-theme classes. Pick one in Family → Appearance (stored per device).
+ */
 @theme {
-  --font-sans: ui-sans-serif, -apple-system, 'SF Pro Text', system-ui, sans-serif;
-  --color-brand-50: #eff6ff;
-  --color-brand-600: #2563eb;
-  --color-brand-800: #1e40af;
+  --font-sans: var(--th-font), ui-sans-serif, -apple-system, system-ui, sans-serif;
+  --font-display: var(--th-font-display), var(--th-font), ui-sans-serif, system-ui, sans-serif;
+
+  --color-slate-50: var(--th-n50);
+  --color-slate-100: var(--th-n100);
+  --color-slate-200: var(--th-n200);
+  --color-slate-300: var(--th-n300);
+  --color-slate-400: var(--th-n400);
+  --color-slate-500: var(--th-n500);
+  --color-slate-600: var(--th-n600);
+  --color-slate-700: var(--th-n700);
+  --color-slate-800: var(--th-n800);
+  --color-slate-900: var(--th-n900);
+  --color-slate-950: var(--th-n950);
+
+  --color-brand-50: var(--th-b50);
+  --color-brand-100: var(--th-b100);
+  --color-brand-200: var(--th-b200);
+  --color-brand-500: var(--th-b500);
+  --color-brand-600: var(--th-b600);
+  --color-brand-700: var(--th-b700);
+  --color-brand-800: var(--th-b800);
+  --color-brand-900: var(--th-b900);
+
+  --color-surface: var(--th-surface);
+
+  /* Section colours: nav icons, Today card accents. */
+  --color-sec-today: var(--th-sec-today);
+  --color-sec-calendar: var(--th-sec-calendar);
+  --color-sec-lists: var(--th-sec-lists);
+  --color-sec-chores: var(--th-sec-chores);
+  --color-sec-meals: var(--th-sec-meals);
+  --color-sec-family: var(--th-sec-family);
+
+  --radius-card: var(--th-radius);
+  --radius-control: var(--th-radius-control);
+  --shadow-card: var(--th-shadow);
+}
+
+/* Warm & homely (default): cream, terracotta, soft and rounded. */
+:root,
+[data-theme='warm'] {
+  --th-font: 'Nunito Variable';
+  --th-font-display: 'Nunito Variable';
+  --th-n50: #faf5ee; --th-n100: #f3ebdf; --th-n200: #e8dccb; --th-n300: #d7c6b0; --th-n400: #ac9a82;
+  --th-n500: #7f6f5b; --th-n600: #614f3f; --th-n700: #4b3e32; --th-n800: #2f2721; --th-n900: #241e19; --th-n950: #191410;
+  --th-b50: #fdf0ea; --th-b100: #fadccf; --th-b200: #f4bba4; --th-b500: #d96b4d; --th-b600: #c4573b; --th-b700: #a6462e; --th-b800: #8c3b27; --th-b900: #6c2e1f;
+  --th-surface: #fffdf9;
+  --th-sec-today: #d96b4d; --th-sec-calendar: #4f8a8b; --th-sec-lists: #c9952b; --th-sec-chores: #7a9a5b; --th-sec-meals: #b85c6e; --th-sec-family: #7b6aa8;
+  --th-radius: 1.5rem; --th-radius-control: 1rem;
+  --th-shadow: 0 1px 2px rgb(76 52 30 / 0.06), 0 6px 20px -6px rgb(76 52 30 / 0.14);
+}
+
+/* Clean & modern: crisp greys, Apple-style blue, tight corners. */
+[data-theme='modern'] {
+  --th-font: 'Inter Variable';
+  --th-font-display: 'Inter Variable';
+  --th-n50: #f5f5f7; --th-n100: #ececf0; --th-n200: #dedee4; --th-n300: #c7c7cf; --th-n400: #9a9aa4;
+  --th-n500: #6e6e78; --th-n600: #54545c; --th-n700: #3c3c43; --th-n800: #26262b; --th-n900: #1c1c1e; --th-n950: #0f0f10;
+  --th-b50: #eaf3ff; --th-b100: #d3e6ff; --th-b200: #a6ccff; --th-b500: #2f8bff; --th-b600: #0a7aff; --th-b700: #0064d6; --th-b800: #0052b0; --th-b900: #003f88;
+  --th-surface: #ffffff;
+  --th-sec-today: #ff9500; --th-sec-calendar: #ff3b30; --th-sec-lists: #0a7aff; --th-sec-chores: #34c759; --th-sec-meals: #ff2d55; --th-sec-family: #5856d6;
+  --th-radius: 1rem; --th-radius-control: 0.75rem;
+  --th-shadow: 0 1px 1px rgb(0 0 0 / 0.04), 0 2px 10px -2px rgb(0 0 0 / 0.08);
+}
+
+/* Bold & colourful: bright section colours, chunky rounded type. */
+[data-theme='bold'] {
+  --th-font: 'Fredoka Variable';
+  --th-font-display: 'Fredoka Variable';
+  --th-n50: #fff8f1; --th-n100: #fdeedd; --th-n200: #f5dcc4; --th-n300: #e3c3a6; --th-n400: #b49a83;
+  --th-n500: #846c5a; --th-n600: #634f42; --th-n700: #4a3a31; --th-n800: #2e2420; --th-n900: #221a17; --th-n950: #160f0d;
+  --th-b50: #f3eeff; --th-b100: #e5daff; --th-b200: #c9b3ff; --th-b500: #8b5cf6; --th-b600: #7c3aed; --th-b700: #6a2bd4; --th-b800: #5b21b6; --th-b900: #461a8c;
+  --th-surface: #ffffff;
+  --th-sec-today: #ff8a00; --th-sec-calendar: #ff4d6d; --th-sec-lists: #00a6ed; --th-sec-chores: #2ec27e; --th-sec-meals: #f7b801; --th-sec-family: #8b5cf6;
+  --th-radius: 1.75rem; --th-radius-control: 1.25rem;
+  --th-shadow: 0 3px 0 rgb(46 36 32 / 0.08), 0 10px 24px -10px rgb(46 36 32 / 0.18);
+}
+
+/* Calm & minimal: soft sage greys, muted green, quiet. */
+[data-theme='calm'] {
+  --th-font: 'Manrope Variable';
+  --th-font-display: 'Manrope Variable';
+  --th-n50: #f4f5f2; --th-n100: #eaece7; --th-n200: #dcdfd8; --th-n300: #c3c8bf; --th-n400: #969d92;
+  --th-n500: #6c7368; --th-n600: #535950; --th-n700: #3f443d; --th-n800: #282b27; --th-n900: #1d201c; --th-n950: #121411;
+  --th-b50: #eef4f1; --th-b100: #dbe8e2; --th-b200: #b7d0c5; --th-b500: #6a9583; --th-b600: #55806f; --th-b700: #456a5c; --th-b800: #39584c; --th-b900: #2c443b;
+  --th-surface: #fcfcfa;
+  --th-sec-today: #8d9a7b; --th-sec-calendar: #6f8fa0; --th-sec-lists: #a0947a; --th-sec-chores: #6a9583; --th-sec-meals: #a3847d; --th-sec-family: #8a86a3;
+  --th-radius: 1.25rem; --th-radius-control: 0.875rem;
+  --th-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
 }
 
 html,
@@ -20,7 +116,15 @@ body {
   margin: 0;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  font-family: var(--font-sans);
   @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .night body,

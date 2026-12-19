@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, ErrorText, MemberDot, SignInNeeded } from '../../components/ui'
+import { Button, Card, ErrorText, MemberDot, SignInNeeded, PageHeader } from '../../components/ui'
 import { useNow } from '../../hooks/useNow'
 import { useHousehold } from '../../household/context'
 import { describeRepeat } from '../../lib/recurrence'
@@ -36,10 +36,9 @@ export function ChoresPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6 md:p-10">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Chores</h1>
+      <PageHeader title="Chores" section="chores">
         {editing === null && <Button onClick={() => setEditing('new')}>Add chore</Button>}
-      </div>
+      </PageHeader>
       <ErrorText>{error ?? loadError}</ErrorText>
 
       {editing !== null && (

@@ -1,5 +1,6 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, Card, ErrorText, MemberDot, SignInNeeded } from '../../components/ui'
+import { Button, Card, ErrorText, MemberDot, SignInNeeded, PageHeader } from '../../components/ui'
 import { useNow } from '../../hooks/useNow'
 import { useHousehold } from '../../household/context'
 import { addDays } from '../../lib/recurrence'
@@ -24,7 +25,7 @@ function EventChip({ o, day, members, tz, onOpen, large = false }: { o: Occurren
     <button
       type="button"
       onClick={() => onOpen(o)}
-      className={`flex w-full items-stretch gap-2 rounded-lg text-left ${o.allDay ? 'text-white' : 'bg-white ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'} ${large ? 'min-h-14 p-3' : 'min-h-11 p-2'}`}
+      className={`flex w-full items-stretch gap-2 rounded-lg text-left ${o.allDay ? 'text-white' : 'bg-surface ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'} ${large ? 'min-h-14 p-3' : 'min-h-11 p-2'}`}
       style={o.allDay ? { backgroundColor: colour } : undefined}
     >
       {!o.allDay && <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />}
@@ -81,17 +82,16 @@ export function CalendarPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-semibold">Calendar</h1>
-        <div role="tablist" aria-label="View" className="flex rounded-full bg-slate-200 p-1 night:bg-slate-800">
+      <PageHeader title="Calendar" section="calendar">
+        <div role="tablist" aria-label="View" className="flex rounded-full bg-slate-200/70 p-1 night:bg-slate-800">
           {(['day', 'week', 'month'] as View[]).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`min-h-10 rounded-full px-4 text-sm font-medium capitalize ${view === v ? 'bg-white shadow-sm night:bg-slate-950' : 'text-slate-600 night:text-slate-400'}`}>
+            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`min-h-10 rounded-full px-4 text-sm font-semibold capitalize transition-colors ${view === v ? 'bg-surface text-slate-900 shadow-sm night:bg-slate-700 night:text-white' : 'text-slate-600 night:text-slate-400'}`}>
               {v}
             </button>
           ))}
         </div>
         {!editing && <Button onClick={() => setEditing({ date: view === 'day' ? anchor : today })}>Add event</Button>}
-      </div>
+      </PageHeader>
 
       {editing && (
         <Card title={editing.event ? 'Edit event' : 'New event'}>
@@ -112,14 +112,14 @@ export function CalendarPage() {
       )}
 
       <div className="flex items-center gap-2">
-        <Button variant="secondary" aria-label="Previous" onClick={() => step(-1)}>
-          ‹
+        <Button variant="secondary" className="w-11 px-0" aria-label="Previous" onClick={() => step(-1)}>
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </Button>
         <Button variant="secondary" onClick={() => setAnchor(today)}>
           Today
         </Button>
-        <Button variant="secondary" aria-label="Next" onClick={() => step(1)}>
-          ›
+        <Button variant="secondary" className="w-11 px-0" aria-label="Next" onClick={() => step(1)}>
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </Button>
         <h2 className="ml-2 text-xl font-semibold" aria-live="polite">
           {heading}
@@ -130,7 +130,7 @@ export function CalendarPage() {
       {view === 'day' && (
         <section aria-label="Day" className="space-y-2">
           {onDay(occurrences, anchor, tz).length === 0 ? (
-            <p className="rounded-2xl bg-white p-6 text-center text-slate-500 ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">Nothing planned.</p>
+            <p className="rounded-card bg-surface p-6 text-center text-slate-500 ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">Nothing planned.</p>
           ) : (
             onDay(occurrences, anchor, tz).map((o) => <EventChip key={o.key} o={o} day={anchor} members={members} tz={tz} onOpen={open} large />)
           )}
@@ -143,7 +143,7 @@ export function CalendarPage() {
             const dayOcc = onDay(occurrences, d, tz)
             const isToday = d === today
             return (
-              <div key={d} className={`min-h-40 rounded-2xl p-2 ring-1 ${isToday ? 'bg-brand-50 ring-brand-600 night:bg-slate-900' : 'bg-slate-100 ring-slate-200 night:bg-slate-950 night:ring-slate-800'}`}>
+              <div key={d} className={`min-h-40 rounded-card p-2 ring-1 ${isToday ? 'bg-brand-50 ring-brand-600 night:bg-slate-900' : 'bg-slate-100 ring-slate-200 night:bg-slate-950 night:ring-slate-800'}`}>
                 <button type="button" onClick={() => openDay(d)} className="mb-2 flex min-h-11 w-full items-baseline gap-2 px-1 text-left">
                   <span className="text-sm font-semibold uppercase text-slate-500">{fmt(d, { weekday: 'short' })}</span>
                   <span className={`text-2xl font-semibold ${isToday ? 'text-brand-800 night:text-white' : ''}`}>{fmt(d, { day: 'numeric' })}</span>
@@ -178,7 +178,7 @@ export function CalendarPage() {
                   type="button"
                   onClick={() => openDay(d)}
                   aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${dayOcc.length} event${dayOcc.length === 1 ? '' : 's'}`}
-                  className={`flex min-h-16 flex-col items-stretch rounded-lg p-1 text-left md:min-h-24 ${d === today ? 'ring-2 ring-brand-600' : ''} ${inMonth ? 'bg-white night:bg-slate-900' : 'bg-slate-100 text-slate-400 night:bg-slate-950'}`}
+                  className={`flex min-h-16 flex-col items-stretch rounded-lg p-1 text-left md:min-h-24 ${d === today ? 'ring-2 ring-brand-600' : ''} ${inMonth ? 'bg-surface night:bg-slate-900' : 'bg-slate-100 text-slate-400 night:bg-slate-950'}`}
                 >
                   <span className="px-1 text-sm font-semibold">{fmt(d, { day: 'numeric' })}</span>
                   <span className="hidden space-y-0.5 md:block">

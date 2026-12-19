@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="warm">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -9,8 +9,12 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Family Hub" />
-    <meta name="theme-color" content="#1e40af" />
+    <meta name="theme-color" content="#faf5ee" />
     <title>Family Hub</title>
+    <script>
+      // Apply the saved theme before first paint (no flash of the default theme).
+      try { var t = localStorage.getItem('fh-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

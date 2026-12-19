@@ -8,7 +8,7 @@ import type { Recipe } from '../../lib/types'
 type Mode = 'name' | 'ingredient'
 
 const chip = (on: boolean) =>
-  `min-h-10 shrink-0 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
+  `min-h-10 shrink-0 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
 
 function MealPreview({ meal, saved, householdId, onSaved, onOpenSaved, onBack }: { meal: MealDetail; saved: Recipe | undefined; householdId: string; onSaved: (id: string) => void; onOpenSaved: (id: string) => void; onBack: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -44,7 +44,7 @@ function MealPreview({ meal, saved, householdId, onSaved, onOpenSaved, onBack }:
         ‹ Back to results
       </button>
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
-        {meal.thumb && <img src={`${meal.thumb}/medium`} alt="" className="aspect-square w-full rounded-2xl object-cover md:w-64" loading="lazy" />}
+        {meal.thumb && <img src={`${meal.thumb}/medium`} alt="" className="aspect-square w-full rounded-card object-cover md:w-64" loading="lazy" />}
         <div>
           <h2 className="text-2xl font-semibold">{meal.title}</h2>
           <p className="mt-1 text-slate-500">{meal.tags.join(' · ')}</p>
@@ -166,7 +166,7 @@ export function Discover({ householdId, savedRecipes, onSaved }: { householdId: 
           ))}
         </div>
         <div className="flex gap-2">
-          <input aria-label="Discover search" type="search" placeholder={mode === 'ingredient' ? 'e.g. chicken, salmon, lentils' : 'e.g. lasagne, curry, pie'} className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input aria-label="Discover search" type="search" placeholder={mode === 'ingredient' ? 'e.g. chicken, salmon, lentils' : 'e.g. lasagne, curry, pie'} className="block min-h-11 min-w-0 flex-1 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={query} onChange={(e) => setQuery(e.target.value)} />
           <Button type="submit" disabled={busy || !query.trim()}>
             Search
           </Button>
@@ -193,7 +193,7 @@ export function Discover({ householdId, savedRecipes, onSaved }: { householdId: 
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {results.slice(0, 60).map((m) => (
             <li key={m.id}>
-              <button type="button" onClick={() => void open(m.id)} className="w-full overflow-hidden rounded-2xl bg-white text-left ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">
+              <button type="button" onClick={() => void open(m.id)} className="w-full overflow-hidden rounded-card bg-surface text-left ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">
                 {m.thumb && <img src={`${m.thumb}/small`} alt="" loading="lazy" className="aspect-square w-full object-cover" />}
                 <span className="block p-3 font-medium">
                   {m.title}

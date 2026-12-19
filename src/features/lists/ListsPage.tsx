@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Button, Card, ErrorText, MemberDot, SignInNeeded, TickButton } from '../../components/ui'
+import { Button, Card, ErrorText, MemberDot, SignInNeeded, TickButton, PageHeader } from '../../components/ui'
 import { useHousehold } from '../../household/context'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { List, ListItem, Member } from '../../lib/types'
@@ -25,14 +25,14 @@ function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
       <li className="space-y-2 py-3">
         <input
           aria-label="Item text"
-          className="block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900"
+          className="block min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900"
           value={text}
           maxLength={200}
           onChange={(e) => setText(e.target.value)}
           autoFocus
         />
         {list.kind === 'todo' && (
-          <select aria-label="Assigned to" className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+          <select aria-label="Assigned to" className="min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             <option value="">Anyone</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -160,7 +160,7 @@ export function ListsPage() {
 
   return (
     <div className="mx-auto max-w-3xl p-6 md:p-10">
-      <h1 className="text-3xl font-semibold">Lists</h1>
+      <PageHeader title="Lists" section="lists" />
 
       <div role="tablist" aria-label="Lists" className="mt-4 flex gap-2 overflow-x-auto">
         {data.lists.map((l) => {
@@ -173,7 +173,7 @@ export function ListsPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setSelectedId(l.id)}
-              className={`min-h-11 shrink-0 rounded-full px-4 text-base font-medium ${active ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 night:bg-slate-900 night:text-slate-300 night:ring-slate-800'}`}
+              className={`min-h-11 shrink-0 rounded-full px-4 text-base font-medium ${active ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-200 night:bg-slate-900 night:text-slate-300 night:ring-slate-800'}`}
             >
               {l.name}
               {count > 0 && <span className="ml-2 opacity-75">{count}</span>}
@@ -229,7 +229,7 @@ export function ListsPage() {
               ref={inputRef}
               aria-label={`Add to ${list.name}`}
               placeholder={list.kind === 'shopping' ? 'Add an item, e.g. milk' : 'Add a to-do'}
-              className="block min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-lg outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/30 night:border-slate-700 night:bg-slate-900"
+              className="block min-h-12 min-w-0 flex-1 rounded-control border border-slate-300 bg-surface px-4 text-lg outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/30 night:border-slate-700 night:bg-slate-900"
               value={newText}
               maxLength={200}
               enterKeyHint="done"
@@ -241,7 +241,7 @@ export function ListsPage() {
           </form>
           <ErrorText>{error ?? loadError}</ErrorText>
 
-          <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-3 ring-1 ring-slate-200 night:divide-slate-800 night:bg-slate-900 night:ring-slate-800" aria-label={`${list.name} items`}>
+          <ul className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-slate-200/70 night:divide-slate-800 night:bg-slate-900 night:ring-slate-800" aria-label={`${list.name} items`}>
             {todo.length === 0 && <li className="py-6 text-center text-slate-500">{list.kind === 'shopping' ? 'Nothing on the shopping list.' : 'Nothing to do. Nice.'}</li>}
             {todo.map((item) => (
               <ItemRow key={item.id} item={item} list={list} members={members} onToggle={() => void toggle(item)} onSave={(t, a) => void save(item, t, a)} onDelete={() => void remove(item)} />
@@ -256,7 +256,7 @@ export function ListsPage() {
                   Clear done
                 </Button>
               </div>
-              <ul className="mt-2 divide-y divide-slate-200 night:divide-slate-800">
+              <ul className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-card bg-surface ring-1 ring-slate-200/70 night:divide-slate-800 night:bg-slate-900 night:ring-slate-800">
                 {done.map((item) => (
                   <ItemRow key={item.id} item={item} list={list} members={members} onToggle={() => void toggle(item)} onSave={(t, a) => void save(item, t, a)} onDelete={() => void remove(item)} />
                 ))}
