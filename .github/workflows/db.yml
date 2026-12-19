@@ -49,4 +49,4 @@ jobs:
       - name: Push migrations
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy Edge Functions
-        run: supabase functions deploy recipe-import --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        run: supabase functions deploy recipe-import --remote="$SUPABASE_PROJECT_REF" --use-api --yes
