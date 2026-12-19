@@ -62,6 +62,7 @@ export function SignInPage() {
         <Card>
           <form onSubmit={submit} className="space-y-4">
             <h2 className="text-xl font-semibold">{titles[mode]}</h2>
+            {mode === 'sign-up' && <p className="text-slate-600 night:text-slate-400">Family Hub is invite-only. Use the email address you were invited with.</p>}
             <TextField id="email" label="Email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
             {mode !== 'forgot' && (
               <TextField

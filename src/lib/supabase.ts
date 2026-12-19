@@ -16,6 +16,7 @@ export function friendlyError(error: unknown): string {
   const message = typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : String(error)
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password.'
   if (/already registered|already exists/i.test(message)) return 'That email already has an account. Sign in instead.'
+  if (/signups not allowed|signup.*disabled/i.test(message)) return 'Sign-up is closed at the moment. Ask whoever runs your Family Hub.'
   if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a few minutes and try again.'
   if (/expired|invalid.*(otp|token)/i.test(message)) return 'That link has expired. Request a new one.'
   if (/network|fetch/i.test(message)) return 'No connection. Check your internet and try again.'

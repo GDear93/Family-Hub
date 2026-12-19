@@ -9,7 +9,8 @@ grant usage on schema auth to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key,
-  email text
+  email text,
+  created_at timestamptz not null default now()
 );
 
 -- Same logic as Supabase's auth.uid().
@@ -23,3 +24,6 @@ $$;
 grant usage on schema public to anon, authenticated, service_role;
 -- Deliberately NO default table grants: like newer Supabase projects, API roles only get
 -- what the migrations grant explicitly. (Default grants hid a missing-grant bug once.)
+
+-- Role Supabase Auth uses to call hooks.
+create role supabase_auth_admin nologin;

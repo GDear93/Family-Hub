@@ -1,10 +1,8 @@
 name: Auth lock
-# Turns off open sign-ups on the hosted Supabase project and lists existing accounts.
-# Runs when this file changes, or on demand from the Actions tab.
+# Emergency lock: turns off ALL new sign-ups (even invited ones) and lists existing accounts.
+# Run on demand from the Actions tab. The Database workflow turns invite-only sign-up back on
+# the next time it deploys.
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/auth-lock.yml']
   workflow_dispatch:
 
 env:
