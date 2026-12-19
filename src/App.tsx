@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { AppShell } from './components/AppShell'
 import { Gate } from './components/Gate'
 import { Placeholder } from './components/Placeholder'
+import { CalendarPage } from './features/calendar/CalendarPage'
 import { ChoresPage } from './features/chores/ChoresPage'
 import { FamilyPage } from './features/family/FamilyPage'
 import { ListsPage } from './features/lists/ListsPage'
@@ -18,7 +19,7 @@ export default function App() {
             <Routes>
               <Route element={<AppShell />}>
                 <Route index element={<TodayPage />} />
-                <Route path="calendar" element={<Placeholder title="Calendar" phase={3} />} />
+                <Route path="calendar" element={<CalendarPage />} />
                 <Route path="lists" element={<ListsPage />} />
                 <Route path="chores" element={<ChoresPage />} />
                 <Route path="meals" element={<Placeholder title="Meals" phase={5} />} />

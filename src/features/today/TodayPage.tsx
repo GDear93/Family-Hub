@@ -7,6 +7,8 @@ import { useHousehold } from '../../household/context'
 import { TodayChores } from '../chores/TodayChores'
 import { useChores } from '../chores/useChores'
 import { useLists } from '../lists/useLists'
+import { expandEvents, onDay, timeLabel } from '../calendar/expand'
+import { useEvents } from '../calendar/useEvents'
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
 
@@ -32,6 +34,9 @@ export function TodayPage() {
   const today = todayInZone(now, household?.timezone)
   const chores = useChores(household?.id, today)
   const lists = useLists(household?.id)
+  const events = useEvents(household?.id)
+  const tz = household?.timezone ?? 'Europe/London'
+  const todaysEvents = onDay(expandEvents(events.data, today, today, tz), today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
   // Display mode keeps the screen awake: meant for the kitchen iPad.
@@ -62,7 +67,26 @@ export function TodayPage() {
       </header>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card title="Today's events">No events yet. Calendar arrives in phase 3.</Card>
+        <Card title="Today's events" to="/calendar">
+          {todaysEvents.length === 0 ? (
+            'Nothing planned today.'
+          ) : (
+            <ul className="space-y-2">
+              {todaysEvents.map((o) => {
+                const colour = members.find((m) => m.id === o.event.member_ids[0])?.colour ?? '#64748b'
+                return (
+                  <li key={o.key} className="flex gap-3">
+                    <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />
+                    <span>
+                      <span className="block text-sm text-slate-500">{timeLabel(o, today, tz)}</span>
+                      <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{o.event.title}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
         <Card title="Meals">Nothing planned. Meal planner arrives in phase 5.</Card>
         <Card title="Chores" to="/chores">
           {household ? (
