@@ -1,0 +1,86 @@
+name: Backup
+# Nightly copy of the live database, kept as private workflow artifacts for 30 days.
+# Each run also restores the copy into a throwaway local Supabase and checks the row counts
+# match, so a broken backup is noticed straight away (GitHub emails the repo owner on failure).
+# The run itself keeps the free Supabase project active, so it never pauses for inactivity.
+on:
+  schedule:
+    - cron: '17 2 * * *' # 02:17 UTC every night
+  workflow_dispatch:
+  push:
+    branches: [backups] # temporary: test runs from the feature branch
+
+env:
+  SUPABASE_PROJECT_REF: dmbboqmtymzgfbppfyug
+  SUPABASE_URL: https://dmbboqmtymzgfbppfyug.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_XcfupcrDGSdx6EJITlgipw_suxVJ86E
+  APP_TABLES: households members household_invites lists list_items chores chore_assignees chore_completions events event_members recipes recipe_ingredients meal_plan
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.1.0
+
+      - name: Keep the project awake
+        run: |
+          curl -sS -o /dev/null -w "REST ping: HTTP %{http_code}\n" "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Count rows in the live database
+        run: |
+          sql="select json_object_agg(t, n) from ("
+          sep=""
+          for t in $APP_TABLES; do sql="$sql$sep select '$t' as t, count(*) as n from public.$t"; sep=" union all"; done
+          sql="$sql union all select 'auth.users', count(*) from auth.users union all select 'private.signup_invites', count(*) from private.signup_invites union all select 'private.app_admins', count(*) from private.app_admins) c"
+          curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg q "$sql" '{query: $q}')" | jq '.[0].json_object_agg' > counts.json
+          cat counts.json
+
+      - name: Dump the live database
+        run: |
+          mkdir -p backup
+          supabase db dump --remote="$SUPABASE_PROJECT_REF" -p "$SUPABASE_DB_PASSWORD" -s public,private -f backup/schema.sql
+          supabase db dump --remote="$SUPABASE_PROJECT_REF" -p "$SUPABASE_DB_PASSWORD" --data-only --use-copy -s public,private -f backup/data.sql
+          supabase db dump --remote="$SUPABASE_PROJECT_REF" -p "$SUPABASE_DB_PASSWORD" --data-only --use-copy -s auth -f backup/auth-data.sql
+          cp counts.json backup/counts.json
+          ls -l backup
+
+      - name: Restore test (throwaway local database)
+        run: |
+          supabase db start
+          DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          # Accounts first (best effort: auth table layouts can differ between Supabase versions).
+          if psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -f backup/auth-data.sql > /dev/null 2> auth-restore.log; then
+            echo "Accounts restored"
+          else
+            echo "::warning::Accounts didn't restore into this Supabase version (family data is checked below):"; tail -3 auth-restore.log
+          fi
+          # Family data must restore cleanly.
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -c "truncate private.app_admins" -f backup/data.sql > /dev/null
+          fail=0
+          for t in $APP_TABLES; do
+            want=$(jq -r --arg t "$t" '.[$t]' counts.json)
+            got=$(psql "$DB" -tAc "select count(*) from public.$t")
+            [ "$want" = "$got" ] && echo "ok   $t: $got" || { echo "FAIL $t: live $want, restored $got"; fail=1; }
+          done
+          [ $fail -eq 0 ] || { echo "::error::Restored backup doesn't match the live database"; exit 1; }
+
+      - name: Keep the backup (30 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-hub-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 30
+          if-no-files-found: error
