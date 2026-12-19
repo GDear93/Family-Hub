@@ -34,20 +34,19 @@ select pg_temp.login_anon();
 select pg_temp.throws($q$select public.invite_signup('x@example.test')$q$, 'anon cannot invite');
 reset role;
 
--- The hook, as Supabase Auth calls it.
-set local role supabase_auth_admin;
+-- The hook: Supabase Auth (supabase_auth_admin) may call it; nobody else may.
+select pg_temp.ok(has_function_privilege('supabase_auth_admin', 'public.hook_before_user_created(jsonb)', 'execute'), 'Supabase Auth can call the hook');
+select pg_temp.ok(not has_function_privilege('authenticated', 'public.hook_before_user_created(jsonb)', 'execute'), 'signed-in users cannot call the hook');
+select pg_temp.ok(not has_function_privilege('anon', 'public.hook_before_user_created(jsonb)', 'execute'), 'anon cannot call the hook');
 select pg_temp.ok(public.hook_before_user_created('{"user":{"email":"FRIEND@example.test"}}') = '{}'::jsonb, 'hook allows an invited email (any case)');
 select pg_temp.ok((public.hook_before_user_created('{"user":{"email":"stranger@example.test"}}') -> 'error' ->> 'http_code') = '403', 'hook refuses an uninvited email');
 select pg_temp.ok((public.hook_before_user_created('{"user":{"phone":"+447700900000"}}') -> 'error') is not null, 'hook refuses sign-ups without an email');
-reset role;
 
 -- Revoking stops future sign-ups.
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select public.revoke_signup_invite('friend@example.test');
 reset role;
-set local role supabase_auth_admin;
 select pg_temp.ok((public.hook_before_user_created('{"user":{"email":"friend@example.test"}}') -> 'error') is not null, 'a removed invite no longer allows sign-up');
-reset role;
 
 \echo 'All invite-only tests passed'
 rollback;
