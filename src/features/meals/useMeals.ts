@@ -16,13 +16,14 @@ export function useMeals(householdId: string | null | undefined, from: string, t
     async () => {
       if (!supabase || !householdId) return { recipes: [], plan: [] }
       const [recipes, plan] = await Promise.all([
-        supabase.from('recipes').select('id, title, servings, method, notes, source_url, recipe_ingredients(id, sort, quantity, unit, name)').eq('household_id', householdId).order('title'),
+        supabase.from('recipes').select('id, title, servings, method, notes, source_url, tags, recipe_ingredients(id, sort, quantity, unit, name)').eq('household_id', householdId).order('title'),
         supabase.from('meal_plan').select('id, date, slot, recipe_id, note').eq('household_id', householdId).gte('date', from).lte('date', to).order('created_at'),
       ])
       type Row = Omit<Recipe, 'ingredients'> & { recipe_ingredients: RecipeIngredient[] }
       return {
         recipes: (unwrap(recipes) as Row[]).map(({ recipe_ingredients, ...r }) => ({
           ...r,
+          tags: r.tags ?? [],
           ingredients: [...recipe_ingredients].sort((a, b) => a.sort - b.sort).map((i) => ({ ...i, quantity: i.quantity === null ? null : Number(i.quantity) })),
         })),
         plan: unwrap(plan) as PlannedMeal[],

@@ -15,6 +15,7 @@ import { RecipeView } from './RecipeView'
 import { shoppingSuggestions } from './shopping'
 import { ShoppingPreview } from './ShoppingPreview'
 import { useMeals } from './useMeals'
+import { searchRecipes, tagsInUse } from './search'
 
 type Tab = 'plan' | 'recipes'
 
@@ -71,6 +72,7 @@ export function MealsPage() {
   const [planning, setPlanning] = useState<Recipe | null>(null)
   const [previewing, setPreviewing] = useState(false)
   const [search, setSearch] = useState('')
+  const [tagFilter, setTagFilter] = useState<string[]>([])
   const [notice, setNotice] = useState<string | null>(null)
 
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping') ?? null
@@ -80,7 +82,8 @@ export function MealsPage() {
   if (!household || !supabase) return <SignInNeeded title="Meals" />
 
   const recipe = data.recipes.find((r) => r.id === viewing) ?? null
-  const filtered = data.recipes.filter((r) => r.title.toLowerCase().includes(search.trim().toLowerCase()))
+  const filtered = searchRecipes(data.recipes, search, tagFilter)
+  const allTags = tagsInUse(data.recipes)
   const openRecipe = (id: string) => {
     setTab('recipes')
     setEditing(null)
@@ -167,16 +170,51 @@ export function MealsPage() {
                 {planning ? (
                   <PlanRecipe householdId={household.id} recipe={recipe} today={today} onDone={() => { setPlanning(null); void refresh() }} />
                 ) : (
-                  <RecipeView key={recipe.id} recipe={recipe} onEdit={() => setEditing(recipe)} onDeleted={() => { setViewing(null); void refresh() }} onPlan={() => setPlanning(recipe)} />
+                  <RecipeView
+                    key={recipe.id}
+                    recipe={recipe}
+                    householdId={household.id}
+                    shoppingListId={shopping?.id ?? null}
+                    currentItems={currentItems}
+                    onEdit={() => setEditing(recipe)}
+                    onDeleted={() => { setViewing(null); void refresh() }}
+                    onPlan={() => setPlanning(recipe)}
+                    onAddedToShopping={(n) => {
+                      if (n) setNotice(`Added ${n} item${n === 1 ? '' : 's'} to the shopping list.`)
+                      void lists.refresh()
+                    }}
+                  />
                 )}
               </div>
             </Card>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                <input aria-label="Search recipes" placeholder="Search recipes" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input aria-label="Search recipes" type="search" placeholder="Search by name, ingredient or tag" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={search} onChange={(e) => setSearch(e.target.value)} />
                 <Button onClick={() => setEditing('new')}>New recipe</Button>
               </div>
+              {allTags.length > 0 && (
+                <div className="flex flex-wrap gap-2" aria-label="Filter by tag">
+                  {allTags.map((t) => {
+                    const on = tagFilter.includes(t)
+                    return (
+                      <button key={t} type="button" aria-pressed={on} onClick={() => setTagFilter((f) => (on ? f.filter((x) => x !== t) : [...f, t]))} className={`min-h-10 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
+                        {t}
+                      </button>
+                    )
+                  })}
+                  {tagFilter.length > 0 && (
+                    <button type="button" className="min-h-10 px-2 text-sm text-brand-600 underline" onClick={() => setTagFilter([])}>
+                      Clear
+                    </button>
+                  )}
+                </div>
+              )}
+              {data.recipes.length > 0 && (search.trim() || tagFilter.length > 0) && (
+                <p className="text-sm text-slate-500" aria-live="polite">
+                  {filtered.length === 0 ? 'No recipes match. Try fewer words or tags.' : `${filtered.length} recipe${filtered.length === 1 ? '' : 's'}`}
+                </p>
+              )}
               {data.recipes.length === 0 ? (
                 <p className="rounded-2xl bg-white p-6 text-center text-slate-500 ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">No recipes yet. Add one, or paste a link from a recipe website.</p>
               ) : (
@@ -188,6 +226,15 @@ export function MealsPage() {
                         <span className="text-sm text-slate-500">
                           Serves {r.servings} · {r.ingredients.length} ingredient{r.ingredients.length === 1 ? '' : 's'}
                         </span>
+                        {r.tags.length > 0 && (
+                          <span className="mt-1.5 flex flex-wrap gap-1">
+                            {r.tags.map((t) => (
+                              <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 night:bg-slate-800 night:text-slate-300">
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}

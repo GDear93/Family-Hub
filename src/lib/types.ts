@@ -85,6 +85,7 @@ export interface Recipe {
   method: string | null
   notes: string | null
   source_url: string | null
+  tags: string[]
   ingredients: RecipeIngredient[]
 }
 

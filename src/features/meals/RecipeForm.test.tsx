@@ -27,7 +27,7 @@ describe('RecipeForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add recipe' }))
     await waitFor(() => expect(onDone).toHaveBeenCalledWith('r1'))
-    expect(fake.calls).toContainEqual({ table: 'recipes', method: 'insert', args: [{ household_id: 'h1', title: 'Chilli con carne', servings: 6, method: 'Brown the mince.\nSimmer.', notes: null, source_url: 'https://example.com/chilli' }] })
+    expect(fake.calls).toContainEqual({ table: 'recipes', method: 'insert', args: [{ household_id: 'h1', title: 'Chilli con carne', servings: 6, method: 'Brown the mince.\nSimmer.', notes: null, source_url: 'https://example.com/chilli', tags: [] }] })
     expect(fake.calls).toContainEqual({
       table: 'recipe_ingredients',
       method: 'insert',
@@ -36,5 +36,22 @@ describe('RecipeForm', () => {
         { household_id: 'h1', recipe_id: 'r1', sort: 1, quantity: 1, unit: null, name: 'onion' },
       ]],
     })
+  })
+})
+
+describe('RecipeForm tags', () => {
+  it('saves suggested and custom tags', async () => {
+    fake.calls.splice(0)
+    const onDone = vi.fn()
+    render(<RecipeForm householdId="h1" onDone={onDone} />)
+    fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'Fish pie' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Freezer' }))
+    fireEvent.change(screen.getByLabelText('New tag'), { target: { value: 'Sunday tea' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
+    expect(screen.getByRole('button', { name: 'Sunday tea' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Add recipe' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    const insert = fake.calls.find((c) => c.table === 'recipes' && c.method === 'insert')?.args[0] as { tags: string[] }
+    expect(insert.tags).toEqual(['Freezer', 'Sunday tea'])
   })
 })
