@@ -30,10 +30,14 @@ Every table has household_id and RLS.
 - [x] Phase 0 deployed: https://family-hub.g-dear.workers.dev (Cloudflare Workers)
 - [ ] Phase 0 install on the iPad (waiting for the iPad)
 - [x] Phase 1 built on branch `phase-1`: households/members/invites schema + RLS + SQL tests, email + password sign-in, create/join household, Family page
-- [ ] Phase 1 live: "Confirm email" off in Supabase, GitHub secrets set, branch merged
+- [x] Phase 1 live (19 Dec 2026): household created, partner invited, Arthur added
+- [x] Phase 2 built on branch `phase-2`: lists (Shopping, To-do) and chores with repeats, today-by-person, live updates, Today screen cards
+- [ ] Phase 2 live
 
 ## Decisions log
 - 2026-12-19: Hosting is a Cloudflare Worker with static assets (Cloudflare's recommended path), not Pages.
 - 2026-12-19: Sign-in uses email + password. Emailed codes need editable templates, which free-tier Supabase blocks without custom SMTP; magic links open Safari, not the Home Screen app.
 - 2026-12-19: Adults join through one-use, 7-day invite codes; children are members without a login.
+- 2026-12-19: Chores repeat via a tested RRULE subset (every day, chosen weekdays, every N days, once) worked out on household-local dates. A chore shared by two people is done once for both.
+- 2026-12-19: Supabase projects need explicit table grants for `authenticated`; local SQL tests run without default grants to catch this.
 - 2026-12-19: The calendar import from iCloud waits until just before phase 4 (George's partner owns the iCloud calendar).

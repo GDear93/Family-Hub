@@ -55,3 +55,41 @@ export function ErrorText({ children }: { children: ReactNode }) {
 export function FullScreenMessage({ children }: { children: ReactNode }) {
   return <div className="flex h-full items-center justify-center p-6 text-lg text-slate-500">{children}</div>
 }
+
+/** Large round tick button (at least 44px) for lists and chores. */
+export function TickButton({ checked, onToggle, label, colour }: { checked: boolean; onToggle: () => void; label: string; colour?: string }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onToggle}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+    >
+      <span
+        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${checked ? 'border-transparent text-white' : 'border-slate-300 night:border-slate-600'}`}
+        style={checked ? { backgroundColor: colour ?? '#16a34a' } : undefined}
+      >
+        {checked && (
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m5 12 4 4 10-10" />
+          </svg>
+        )}
+      </span>
+    </button>
+  )
+}
+
+export function MemberDot({ colour, size = 'h-3 w-3' }: { colour: string; size?: string }) {
+  return <span className={`inline-block shrink-0 rounded-full ${size}`} style={{ backgroundColor: colour }} aria-hidden="true" />
+}
+
+export function SignInNeeded({ title }: { title: string }) {
+  return (
+    <div className="mx-auto max-w-3xl p-6 md:p-10">
+      <h1 className="text-3xl font-semibold">{title}</h1>
+      <p className="mt-2 text-slate-500">Connect the app to Supabase and sign in to use this.</p>
+    </div>
+  )
+}

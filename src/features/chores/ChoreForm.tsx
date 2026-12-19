@@ -1,0 +1,130 @@
+import { useState, type FormEvent } from 'react'
+import { Button, ErrorText, MemberDot, TextField } from '../../components/ui'
+import { describeRepeat, parseRRule, toRRule, WEEKDAYS, type Repeat, type Weekday } from '../../lib/recurrence'
+import { friendlyError, supabase } from '../../lib/supabase'
+import type { Chore, Member } from '../../lib/types'
+
+const DAY_LABELS: Record<Weekday, string> = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' }
+type Mode = 'daily' | 'days' | 'every' | 'once'
+
+function initialMode(r: Repeat): Mode {
+  if (r.kind === 'once') return 'once'
+  if (r.kind === 'weekly') return 'days'
+  return r.interval > 1 ? 'every' : 'daily'
+}
+
+const chip = (on: boolean) =>
+  `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
+
+/** Add or edit a chore: what, who, and how often. */
+export function ChoreForm({ householdId, members, today, chore, onDone }: { householdId: string; members: Member[]; today: string; chore?: Chore; onDone: () => void }) {
+  const start = parseRRule(chore?.rrule ?? 'FREQ=DAILY')
+  const [title, setTitle] = useState(chore?.title ?? '')
+  const [who, setWho] = useState<string[]>(chore?.assignee_ids ?? [])
+  const [mode, setMode] = useState<Mode>(initialMode(start))
+  const [days, setDays] = useState<Weekday[]>(start.kind === 'weekly' ? start.days : [])
+  const [interval, setInterval] = useState(start.kind !== 'once' && start.interval > 1 ? start.interval : 2)
+  const [onceDate, setOnceDate] = useState(chore && start.kind === 'once' ? chore.start_date : today)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const repeat: Repeat = mode === 'once' ? { kind: 'once' } : mode === 'days' ? { kind: 'weekly', interval: 1, days } : { kind: 'daily', interval: mode === 'every' ? interval : 1 }
+  const rrule = toRRule(repeat)
+  // Keep the original start date when editing so "every 2 days" doesn't shift; one-offs use their date.
+  const startDate = mode === 'once' ? onceDate : chore && chore.rrule === rrule ? chore.start_date : today
+  const valid = title.trim().length > 0 && (mode !== 'days' || days.length > 0) && (mode !== 'every' || (interval >= 2 && interval <= 60))
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!supabase || !valid) return
+    setBusy(true)
+    setError(null)
+    try {
+      let id = chore?.id
+      if (id) {
+        const { error } = await supabase.from('chores').update({ title: title.trim(), rrule, start_date: startDate }).eq('id', id)
+        if (error) throw error
+        const { error: delError } = await supabase.from('chore_assignees').delete().eq('chore_id', id)
+        if (delError) throw delError
+      } else {
+        const { data, error } = await supabase.from('chores').insert({ household_id: householdId, title: title.trim(), rrule, start_date: startDate }).select('id').single()
+        if (error) throw error
+        id = (data as { id: string }).id
+      }
+      if (who.length) {
+        const { error } = await supabase.from('chore_assignees').insert(who.map((member_id) => ({ household_id: householdId, chore_id: id, member_id })))
+        if (error) throw error
+      }
+      onDone()
+    } catch (err) {
+      setError(friendlyError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-5">
+      <TextField id="chore-title" label="Chore" placeholder="e.g. Put the bins out" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+
+      <fieldset>
+        <legend className="text-sm font-medium text-slate-700 night:text-slate-300">Who does it?</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {members.map((m) => {
+            const on = who.includes(m.id)
+            return (
+              <button key={m.id} type="button" aria-pressed={on} className={`${chip(on)} flex items-center gap-2`} onClick={() => setWho((w) => (on ? w.filter((x) => x !== m.id) : [...w, m.id]))}>
+                <MemberDot colour={m.colour} />
+                {m.display_name}
+              </button>
+            )
+          })}
+        </div>
+        <p className="mt-1 text-sm text-slate-500">{who.length === 0 ? 'Nobody picked: anyone can do it.' : 'Anyone picked can tick it off.'}</p>
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-sm font-medium text-slate-700 night:text-slate-300">How often?</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {([['daily', 'Every day'], ['days', 'Certain days'], ['every', 'Every few days'], ['once', 'Once']] as [Mode, string][]).map(([m, label]) => (
+            <button key={m} type="button" aria-pressed={mode === m} className={chip(mode === m)} onClick={() => setMode(m)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {mode === 'days' && (
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="Days">
+            {WEEKDAYS.map((d) => {
+              const on = days.includes(d)
+              return (
+                <button key={d} type="button" aria-pressed={on} className={`${chip(on)} w-16 px-0`} onClick={() => setDays((x) => (on ? x.filter((y) => y !== d) : [...x, d]))}>
+                  {DAY_LABELS[d]}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {mode === 'every' && (
+          <div className="mt-3 flex items-center gap-3">
+            <span>Every</span>
+            <input aria-label="Number of days" type="number" inputMode="numeric" min={2} max={60} value={interval} onChange={(e) => setInterval(Number(e.target.value))} className="min-h-11 w-20 rounded-xl border border-slate-300 bg-white px-3 text-center text-base night:border-slate-700 night:bg-slate-900" />
+            <span>days, starting today</span>
+          </div>
+        )}
+        {mode === 'once' && <TextField id="chore-date" label="On" type="date" className="mt-3 max-w-xs" value={onceDate} min={today} onChange={(e) => setOnceDate(e.target.value)} required />}
+        {valid && <p className="mt-2 text-sm text-slate-500">{describeRepeat(rrule, startDate)}</p>}
+      </fieldset>
+
+      <ErrorText>{error}</ErrorText>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy || !valid}>
+          {busy ? 'Saving…' : chore ? 'Save chore' : 'Add chore'}
+        </Button>
+        <Button variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

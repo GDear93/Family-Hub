@@ -22,3 +22,35 @@ export const MEMBER_COLOURS = ['#2563eb', '#db2777', '#16a34a', '#ea580c', '#7c3
 export function formatInviteCode(code: string): string {
   return code.length === 10 ? `${code.slice(0, 5)} ${code.slice(5)}` : code
 }
+
+export interface List {
+  id: string
+  name: string
+  kind: 'shopping' | 'todo'
+  sort: number
+}
+
+export interface ListItem {
+  id: string
+  list_id: string
+  text: string
+  done: boolean
+  done_at: string | null
+  assignee_id: string | null
+  created_at: string
+}
+
+export interface Chore {
+  id: string
+  title: string
+  rrule: string
+  start_date: string
+  assignee_ids: string[]
+}
+
+export interface ChoreCompletion {
+  id: string
+  chore_id: string
+  due_date: string
+  completed_by: string | null
+}
