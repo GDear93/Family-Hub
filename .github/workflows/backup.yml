@@ -7,8 +7,6 @@ on:
   schedule:
     - cron: '17 2 * * *' # 02:17 UTC every night
   workflow_dispatch:
-  push:
-    branches: [backups] # temporary: test runs from the feature branch
 
 env:
   SUPABASE_PROJECT_REF: dmbboqmtymzgfbppfyug
@@ -35,7 +33,7 @@ jobs:
 
       - name: Keep the project awake
         run: |
-          curl -sS -o /dev/null -w "REST ping: HTTP %{http_code}\n" "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          curl -sS -o /dev/null -w "Auth ping: HTTP %{http_code}\n" "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
 
       - name: Count rows in the live database
         run: |
@@ -61,12 +59,11 @@ jobs:
         run: |
           supabase db start
           DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-          # Accounts first (best effort: auth table layouts can differ between Supabase versions).
-          if psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -f backup/auth-data.sql > /dev/null 2> auth-restore.log; then
-            echo "Accounts restored"
-          else
-            echo "::warning::Accounts didn't restore into this Supabase version (family data is checked below):"; tail -3 auth-restore.log
-          fi
+          # Accounts: the local Supabase can be a slightly different version from the hosted one, so
+          # some internal auth tables may not load; what matters is that every account does.
+          psql "$DB" -q -c "set session_replication_role = replica" -f backup/auth-data.sql > /dev/null 2> auth-restore.log || true
+          want=$(jq -r '."auth.users"' counts.json); got=$(psql "$DB" -tAc "select count(*) from auth.users")
+          if [ "$want" = "$got" ]; then echo "ok   accounts: $got"; else echo "::warning::Accounts restored $got of $want (version differences):"; grep ERROR auth-restore.log | head -3; fi
           # Family data must restore cleanly.
           psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -c "truncate private.app_admins" -f backup/data.sql > /dev/null
           fail=0
