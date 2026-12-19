@@ -3,6 +3,7 @@ import { Button, ErrorText, TextField } from '../../components/ui'
 import { formatIngredient, parseIngredient } from '../../lib/ingredients'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { Recipe } from '../../lib/types'
+import { SUGGESTED_TAGS } from './search'
 
 interface Draft {
   title: string
@@ -11,6 +12,7 @@ interface Draft {
   method: string
   sourceUrl: string
   notes: string
+  tags: string[]
 }
 
 function draftFrom(recipe?: Recipe): Draft {
@@ -21,7 +23,39 @@ function draftFrom(recipe?: Recipe): Draft {
     method: recipe?.method ?? '',
     sourceUrl: recipe?.source_url ?? '',
     notes: recipe?.notes ?? '',
+    tags: recipe?.tags ?? [],
   }
+}
+
+/** Pick suggested tags or type your own. */
+function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [custom, setCustom] = useState('')
+  const has = (t: string) => tags.some((x) => x.toLowerCase() === t.toLowerCase())
+  const toggle = (t: string) => onChange(has(t) ? tags.filter((x) => x.toLowerCase() !== t.toLowerCase()) : [...tags, t].slice(0, 20))
+  const options = [...SUGGESTED_TAGS, ...tags.filter((t) => !SUGGESTED_TAGS.some((s) => s.toLowerCase() === t.toLowerCase()))]
+  function addCustom() {
+    const t = custom.trim().replace(/,/g, ' ').slice(0, 30)
+    if (t && !has(t)) onChange([...tags, t].slice(0, 20))
+    setCustom('')
+  }
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-slate-700 night:text-slate-300">Tags (optional)</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((t) => (
+          <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${has(t) ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <input aria-label="New tag" placeholder="Add your own, e.g. Sunday roast" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={custom} maxLength={30} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }} />
+        <Button variant="secondary" onClick={addCustom} disabled={!custom.trim()}>
+          Add tag
+        </Button>
+      </div>
+    </fieldset>
+  )
 }
 
 const area = 'mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base night:border-slate-700 night:bg-slate-900'
@@ -77,6 +111,7 @@ export function RecipeForm({ householdId, recipe, onDone }: { householdId: strin
       method: draft.method.trim() || null,
       notes: draft.notes.trim() || null,
       source_url: draft.sourceUrl.trim() || null,
+      tags: draft.tags,
     }
     const ingredients = draft.ingredients
       .split('\n')
@@ -140,6 +175,7 @@ export function RecipeForm({ householdId, recipe, onDone }: { householdId: strin
         </label>
         <textarea id="recipe-method" rows={6} maxLength={20000} className={area} value={draft.method} onChange={(e) => set('method', e.target.value)} />
       </div>
+      <TagEditor tags={draft.tags} onChange={(t) => set('tags', t)} />
       <TextField id="recipe-source" label="Link (optional)" type="url" inputMode="url" value={draft.sourceUrl} maxLength={2000} onChange={(e) => set('sourceUrl', e.target.value)} hint={sourceOk ? undefined : 'Links start with https://'} />
       <div>
         <label htmlFor="recipe-notes" className="block text-sm font-medium text-slate-700 night:text-slate-300">

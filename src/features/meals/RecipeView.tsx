@@ -3,10 +3,22 @@ import { Button, ErrorText } from '../../components/ui'
 import { formatIngredient, scaleIngredient } from '../../lib/ingredients'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { Recipe } from '../../lib/types'
+import { suggestionsFromIngredients } from './shopping'
+import { ShoppingPreview } from './ShoppingPreview'
 
 /** A recipe for cooking from: scalable servings, ingredients and numbered steps. */
-export function RecipeView({ recipe, onEdit, onDeleted, onPlan }: { recipe: Recipe; onEdit: () => void; onDeleted: () => void; onPlan: () => void }) {
+export function RecipeView({ recipe, householdId, shoppingListId, currentItems, onEdit, onDeleted, onPlan, onAddedToShopping }: {
+  recipe: Recipe
+  householdId: string
+  shoppingListId: string | null
+  currentItems: string[]
+  onEdit: () => void
+  onDeleted: () => void
+  onPlan: () => void
+  onAddedToShopping: (count: number) => void
+}) {
   const [servings, setServings] = useState(recipe.servings)
+  const [shopping, setShopping] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const factor = servings / recipe.servings
@@ -73,6 +85,21 @@ export function RecipeView({ recipe, onEdit, onDeleted, onPlan }: { recipe: Reci
         </section>
       )}
 
+      {shopping && (
+        <section className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 night:bg-slate-950 night:ring-slate-800" aria-label="Add to Shopping">
+          <h3 className="mb-2 font-semibold">Add to Shopping (serves {servings})</h3>
+          <ShoppingPreview
+            householdId={householdId}
+            shoppingListId={shoppingListId}
+            suggestions={suggestionsFromIngredients(recipe.ingredients.map((i) => scaleIngredient(i, factor)), currentItems)}
+            onDone={(n) => {
+              setShopping(false)
+              onAddedToShopping(n)
+            }}
+          />
+        </section>
+      )}
+
       {recipe.notes && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{recipe.notes}</p>}
       {recipe.source_url && (
         <a href={recipe.source_url} target="_blank" rel="noreferrer noopener" className="inline-block min-h-11 py-2 text-brand-600 underline">
@@ -82,7 +109,10 @@ export function RecipeView({ recipe, onEdit, onDeleted, onPlan }: { recipe: Reci
 
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onPlan}>Add to meal plan</Button>
+        {recipe.ingredients.length > 0 && !shopping && <Button onClick={() => setShopping(true)}>Add ingredients to Shopping</Button>}
+        <Button variant={recipe.ingredients.length > 0 ? 'secondary' : 'primary'} onClick={onPlan}>
+          Add to meal plan
+        </Button>
         <Button variant="secondary" onClick={onEdit}>
           Edit
         </Button>

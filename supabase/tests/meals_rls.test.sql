@@ -23,7 +23,9 @@ select pg_temp.ok((select count(*) from public.recipe_ingredients) = 2, 'member 
 insert into public.meal_plan (household_id, date, slot, recipe_id) values (:'hh_a', '2026-12-21', 'dinner', :'recipe_a');
 insert into public.meal_plan (household_id, date, slot, note) values (:'hh_a', '2026-12-22', 'dinner', 'Pizza night');
 select pg_temp.ok((select count(*) from public.meal_plan) = 2, 'member can plan a recipe or a note');
-update public.recipes set servings = 6 where id = :'recipe_a';
+update public.recipes set servings = 6, tags = array['Quick', 'Batch cook'] where id = :'recipe_a';
+select pg_temp.ok((select tags from public.recipes where id = :'recipe_a') = array['Quick', 'Batch cook'], 'member can tag a recipe');
+select pg_temp.throws(format($q$update public.recipes set tags = array_fill('x'::text, array[21]) where id = %L$q$, :'recipe_a'), 'at most 20 tags');
 select pg_temp.ok((select servings from public.recipes where id = :'recipe_a') = 6, 'member can edit a recipe');
 
 select pg_temp.throws(format($q$insert into public.meal_plan (household_id, date) values (%L, '2026-12-23')$q$, :'hh_a'), 'a planned meal needs a recipe or a note');

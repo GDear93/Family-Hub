@@ -36,7 +36,10 @@ Every table has household_id and RLS.
 - [x] Phase 3 built on branch `phase-3`: calendar with day/week/month views, timed and all-day events, repeats (daily, weekly, fortnightly, monthly, yearly), delete one or all repeats, per-person colours, Today card
 - [x] Phase 3 live (19 Dec 2026)
 - [x] Phase 5 built on branch `phase-5` (before phase 4, which waits for the iCloud import): recipes with website import, servings scaling, weekly meal plan, week's ingredients merged into Shopping, Today meals card
-- [ ] Phase 5 live
+- [x] Phase 5 live (19 Dec 2026), incl. recipe-import Edge Function
+- [x] Recipe bank search (branch `recipe-search`): tags/themes, search by name/ingredient/tag/notes, tag filters, one-tap "Add ingredients to Shopping" on any recipe (scaled to chosen servings)
+- [ ] Recipe bank search live
+- Later options discussed: TheMealDB "Discover" tab (free key for family; ~£10 one-off supporter key before any public release), "Find on BBC Good Food" search shortcut. Bulk-copying recipe sites ruled out (copyright/terms).
 
 ## Decisions log
 - 2026-12-19: Hosting is a Cloudflare Worker with static assets (Cloudflare's recommended path), not Pages.
