@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Button, ErrorText, MemberDot, SignInNeeded, TickButton } from '../../components/ui'
+import { Button, Card, ErrorText, MemberDot, SignInNeeded, TickButton } from '../../components/ui'
 import { useHousehold } from '../../household/context'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { List, ListItem, Member } from '../../lib/types'
 import { useLists } from './useLists'
+import { EditListForm, NewListForm } from './ListSettings'
 
 function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
   item: ListItem
@@ -76,6 +77,7 @@ export function ListsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [newText, setNewText] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [managing, setManaging] = useState<'new' | 'edit' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   if (!household || !supabase) return <SignInNeeded title="Lists" />
@@ -163,7 +165,47 @@ export function ListsPage() {
             </button>
           )
         })}
+        <button type="button" onClick={() => setManaging('new')} className="min-h-11 shrink-0 rounded-full px-4 text-base font-medium text-brand-600 ring-1 ring-dashed ring-slate-300 night:text-slate-300 night:ring-slate-700">
+          + New list
+        </button>
       </div>
+
+      {managing === 'new' && (
+        <Card title="New list" className="mt-4">
+          <NewListForm
+            householdId={householdId}
+            nextSort={Math.max(-1, ...data.lists.map((l) => l.sort)) + 1}
+            onDone={(id) => {
+              setManaging(null)
+              if (id) setSelectedId(id)
+              void refresh()
+            }}
+          />
+        </Card>
+      )}
+      {managing === 'edit' && list && (
+        <Card title={`Edit “${list.name}”`} className="mt-4">
+          <EditListForm
+            key={list.id}
+            list={list}
+            itemCount={items.length}
+            isOnlyShoppingList={list.kind === 'shopping' && data.lists.filter((l) => l.kind === 'shopping').length === 1}
+            onDone={(deleted) => {
+              setManaging(null)
+              if (deleted) setSelectedId(null)
+              void refresh()
+            }}
+          />
+        </Card>
+      )}
+
+      {list && managing === null && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" className="min-h-11 px-2 text-sm text-slate-500 underline" onClick={() => setManaging('edit')}>
+            Edit this list
+          </button>
+        </div>
+      )}
 
       {list && (
         <>
