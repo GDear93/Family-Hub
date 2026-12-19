@@ -1,0 +1,10 @@
+// Cloudflare Workers static-assets config (deployed by Workers Builds on push to main).
+{
+  "name": "family-hub",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    // Serve index.html for unknown paths so deep links like /calendar work on refresh.
+    "not_found_handling": "single-page-application"
+  }
+}

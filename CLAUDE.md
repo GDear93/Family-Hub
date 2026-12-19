@@ -6,7 +6,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 ## Stack
 - React 19 + TypeScript + Vite, Tailwind CSS v4, vite-plugin-pwa, react-router
 - Supabase: Postgres, Auth (magic link), Realtime, Edge Functions, pg_cron
-- Hosting: Cloudflare Pages (free tier allows commercial use)
+- Hosting: Cloudflare Workers static assets via Workers Builds (free tier allows commercial use); config in wrangler.jsonc
 - Tests: Vitest + Testing Library (unit), Playwright with iPad and iPhone viewports (e2e), SQL tests for RLS
 
 ## Commands

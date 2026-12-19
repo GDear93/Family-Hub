@@ -8,16 +8,17 @@ Repo: `family-hub` (private).
 ## 2. Supabase (needed for phase 1)
 1. Sign up at supabase.com with GitHub. Choose the **Free** plan.
 2. New project: name `family-hub`, region **London (eu-west-2)**, and a strong database password saved in your password manager.
-3. Project Settings > API: copy the **Project URL** and **anon public** key. These go in Cloudflare (step 3) and in `.env.local` for local dev.
+3. Project Settings > API: copy the **Project URL** and **publishable** key (starts sb_publishable_). These go in Cloudflare (step 3) and in `.env.local` for local dev.
 4. Free projects pause after 7 days without activity. Daily family use prevents that, and phase 7 adds a keep-alive job.
 
-## 3. Cloudflare Pages (hosting)
-1. Sign up at dash.cloudflare.com (Free plan).
-2. Workers & Pages > Create > Pages > **Connect to Git**, then pick `family-hub`.
-3. Build settings: framework preset **Vite**, build command `npm run build`, output directory `dist`.
-4. Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (once Supabase exists), and `NODE_VERSION` = `22`.
-5. Deploy. You get a `https://family-hub-xxx.pages.dev` address. Every push to `main` redeploys.
-6. `public/_redirects` makes deep links like /calendar work on refresh.
+## 3. Cloudflare Workers (hosting)
+The app is deployed as a Cloudflare Worker serving static files (free tier, commercial use allowed).
+1. Workers & Pages > Create application > connect the `family-hub` GitHub repo.
+2. Build command `npm run build`, deploy command `npx wrangler deploy`, root `/`, branch `main`.
+3. `wrangler.jsonc` in the repo serves `dist/` and falls back to index.html so deep links like /calendar work.
+4. Variables (Settings > Variables and secrets > Build variables): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+   These are read at build time, so trigger a new build after changing them.
+5. The app lives at `https://family-hub.<your-subdomain>.workers.dev`. Every push to `main` redeploys.
 
 ## 4. Install on the iPad and iPhones
 1. Open the pages.dev address in **Safari**.
