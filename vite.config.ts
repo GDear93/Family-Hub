@@ -11,6 +11,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Push notification handlers (phone reminders).
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Family Hub',
         short_name: 'Family Hub',
