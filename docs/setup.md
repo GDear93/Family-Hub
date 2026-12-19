@@ -20,6 +20,21 @@ The app is deployed as a Cloudflare Worker serving static files (free tier, comm
    These are read at build time, so trigger a new build after changing them.
 5. The app lives at `https://family-hub.<your-subdomain>.workers.dev`. Every push to `main` redeploys.
 
+## 3b. Supabase sign-in emails (needed for phase 1)
+The app signs in with a code typed into the app, so the emails must show the code.
+1. Supabase > Authentication > Emails (Templates).
+2. In **Magic Link** and in **Confirm signup**, replace the body with:
+   `<h2>Your Family Hub code</h2><p>Enter this code in the app: <strong>{{ .Token }}</strong></p><p>It expires in 1 hour.</p>`
+3. Subject for both: `Your Family Hub sign-in code`.
+4. Authentication > URL Configuration: Site URL `https://family-hub.g-dear.workers.dev`.
+Supabase's built-in email sends only a few emails an hour, which is fine for a family.
+
+## 3c. GitHub secrets (needed for database changes)
+Repo > Settings > Secrets and variables > Actions:
+- `SUPABASE_ACCESS_TOKEN`: Supabase > account avatar > Access Tokens
+- `SUPABASE_DB_PASSWORD`: the database password chosen when creating the project
+The Database workflow then applies migrations automatically when they reach `main`.
+
 ## 4. Install on the iPad and iPhones
 1. Open the pages.dev address in **Safari**.
 2. Share > **Add to Home Screen** > Add.

@@ -27,4 +27,13 @@ Every table has household_id and RLS.
 
 ## Status
 - [x] Phase 0 scaffold (app shell, PWA manifest and icons, Tailwind, tests, CI, Supabase config)
-- [ ] Phase 0 deploy to Cloudflare Pages and install on the iPad
+- [x] Phase 0 deployed: https://family-hub.g-dear.workers.dev (Cloudflare Workers)
+- [ ] Phase 0 install on the iPad (waiting for the iPad)
+- [x] Phase 1 built on branch `phase-1`: households/members/invites schema + RLS + SQL tests, email-code sign-in, create/join household, Family page
+- [ ] Phase 1 live: Supabase email templates show the code, GitHub secrets set, branch merged
+
+## Decisions log
+- 2026-12-19: Hosting is a Cloudflare Worker with static assets (Cloudflare's recommended path), not Pages.
+- 2026-12-19: Sign-in uses a 6-digit emailed code, not a magic link: on iOS a link opens Safari, not the Home Screen app.
+- 2026-12-19: Adults join through one-use, 7-day invite codes; children are members without a login.
+- 2026-12-19: The calendar import from iCloud waits until just before phase 4 (George's partner owns the iCloud calendar).

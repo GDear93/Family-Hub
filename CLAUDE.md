@@ -15,10 +15,13 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - `npm run test:e2e` runs the Playwright tests (builds and previews first)
 - `npm run typecheck` / `npm run lint` / `npm run build`
 - `npx supabase start` runs the local backend (needs Docker); `npx supabase db reset` reapplies migrations
+- `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase). Without Docker: plain Postgres + `supabase/tests/local-shim.sql` + the migrations
+- Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
 
 ## Rules that matter
+- **Auth:** email one-time code (not magic links: on iOS links open Safari, not the Home Screen app). Users join a household only via `create_household()` or `accept_invite()`.
 - **Multi-household from day one.** Every table has `household_id`, and row-level security limits users to their own household. Never write a table without RLS policies and an SQL test proving another household can't read it.
-- **Secrets stay server-side.** The browser only gets the Supabase URL and anon key. Google client secrets, refresh tokens and encryption keys live in Supabase secrets and Edge Functions only. Never commit `.env*` files.
+- **Secrets stay server-side.** The browser only gets the Supabase URL and publishable key (sb_publishable_…). Google client secrets, refresh tokens and encryption keys live in Supabase secrets and Edge Functions only. Never commit `.env*` files.
 - **Time:** store UTC (`timestamptz`) and display in the household timezone (Europe/London by default). Recurrence uses iCalendar RRULE strings. Test anything near the March and October clock changes.
 - **UK conventions:** British English, 24-hour clock, DD Month dates, metric units in recipes, week starts Monday.
 - **iPad first:** touch targets at least 44px, landscape side rail; iPhone gets the bottom tab bar. The `night:` Tailwind variant gives the dark theme for the wall display.
