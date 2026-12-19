@@ -39,17 +39,38 @@ export function describeWeather(code: number, isDay = true): { label: string; ic
   return { label: 'Unknown', icon: '🌡️' }
 }
 
-export async function searchPlaces(query: string): Promise<Place[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=en&format=json`
+async function geocode(name: string): Promise<Place[]> {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`
   const res = await fetch(url)
   if (!res.ok) throw new Error('Place search is unavailable right now.')
-  const body = (await res.json()) as { results?: { name: string; admin1?: string; country?: string; latitude: number; longitude: number }[] }
-  return (body.results ?? []).map((r) => ({
-    name: r.name,
-    label: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
-    latitude: r.latitude,
-    longitude: r.longitude,
-  }))
+  const body = (await res.json()) as { results?: { name: string; admin1?: string; country?: string; country_code?: string; latitude: number; longitude: number }[] }
+  return (body.results ?? [])
+    .sort((a, b) => Number(b.country_code === 'GB') - Number(a.country_code === 'GB'))
+    .map((r) => ({
+      name: r.name,
+      label: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
+      latitude: r.latitude,
+      longitude: r.longitude,
+    }))
+}
+
+/** Other spellings worth trying: the place database spells "St Neots" as "Saint Neots". */
+export function spellings(query: string): string[] {
+  const q = query.trim().replace(/\s+/g, ' ')
+  const out = [q]
+  const saint = q.replace(/^st\.?\s+/i, 'Saint ').replace(/\bst\.?\s+(?=[A-Z])/g, 'Saint ')
+  if (saint !== q) out.push(saint)
+  const noPunct = q.replace(/[.'’]/g, '')
+  if (!out.includes(noPunct)) out.push(noPunct)
+  return out
+}
+
+export async function searchPlaces(query: string): Promise<Place[]> {
+  for (const name of spellings(query)) {
+    const found = await geocode(name)
+    if (found.length) return found
+  }
+  return []
 }
 
 export function parseForecast(body: {

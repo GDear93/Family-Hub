@@ -48,7 +48,7 @@ export function WeatherLocation({ household, onSaved }: { household: Household; 
         </Button>
       </form>
       <ErrorText>{error}</ErrorText>
-      {results && results.length === 0 && <p className="text-slate-500">No places found.</p>}
+      {results && results.length === 0 && <p className="text-slate-500">No places found. Try the nearest larger town, or spell out Saint for St.</p>}
       {results && results.length > 0 && (
         <ul className="divide-y divide-slate-200 night:divide-slate-800">
           {results.map((p) => (

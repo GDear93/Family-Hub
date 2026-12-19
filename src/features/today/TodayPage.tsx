@@ -65,10 +65,11 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => setDisplayMode((v) => !v)}
-          className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 night:border-slate-700 night:text-slate-300"
+          className="hidden min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 md:block night:border-slate-700 night:text-slate-300"
           aria-pressed={displayMode}
+          title="Keeps the screen awake, for the kitchen iPad"
         >
-          {displayMode ? (wake.active ? 'Display mode on' : 'Display mode (screen lock unsupported)') : 'Start display mode'}
+          {displayMode ? (wake.active ? 'Screen staying awake' : 'Keep-awake not supported here') : 'Keep screen awake'}
         </button>
       </header>
 
