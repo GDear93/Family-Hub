@@ -84,3 +84,27 @@ describe('ListsPage custom lists', () => {
     await waitFor(() => expect(fake.calls.some((c) => c.table === 'lists' && c.method === 'delete')).toBe(true))
   })
 })
+
+describe('ListsPage quick delete', () => {
+  it('deletes an item with its × button and can undo', async () => {
+    render(<Providers household={{ household, me, members: [me] }}><ListsPage /></Providers>)
+    await screen.findByText('Milk')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Milk' }))
+    await waitFor(() => expect(screen.queryByText('Milk')).not.toBeInTheDocument())
+    expect(fake.calls.some((c) => c.table === 'list_items' && c.method === 'delete')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Milk')).toBeInTheDocument()
+    expect(fake.calls.some((c) => c.table === 'list_items' && c.method === 'insert' && (c.args[0] as { text: string }).text === 'Milk')).toBe(true)
+  })
+
+  it('deletes an item with a left swipe', async () => {
+    render(<Providers household={{ household, me, members: [me] }}><ListsPage /></Providers>)
+    await screen.findByText('Milk')
+    const row = screen.getByTestId('row-Milk').lastElementChild as HTMLElement
+    fireEvent.pointerDown(row, { clientX: 300, clientY: 10, pointerType: 'touch' })
+    fireEvent.pointerMove(row, { clientX: 250, clientY: 12, pointerType: 'touch' })
+    fireEvent.pointerMove(row, { clientX: 150, clientY: 12, pointerType: 'touch' })
+    fireEvent.pointerUp(row, { clientX: 150, clientY: 12, pointerType: 'touch' })
+    await waitFor(() => expect(screen.queryByText('Milk')).not.toBeInTheDocument())
+  })
+})
