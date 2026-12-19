@@ -1,11 +1,21 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// Publishable key (sb_publishable_…). The legacy anon key name still works as a fallback.
+const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
 
 /**
- * Browser Supabase client. Null until .env.local is filled in (see docs/setup.md),
- * so the app shell still runs before the backend exists.
- * Only the public anon key belongs here — row-level security does the protecting.
+ * Browser Supabase client, or null when the build has no Supabase settings
+ * (local runs without .env.local, and CI). The app then shows an offline preview.
+ * Only the public key belongs here: row-level security does the protecting.
  */
-export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } }) : null
+
+/** Turns a Supabase/Postgres error into a sentence for the UI. */
+export function friendlyError(error: unknown): string {
+  const message = typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : String(error)
+  if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a few minutes and try again.'
+  if (/expired|invalid.*(otp|token)/i.test(message)) return 'That code has expired or is wrong. Request a new one.'
+  if (/network|fetch/i.test(message)) return 'No connection. Check your internet and try again.'
+  return message
+}

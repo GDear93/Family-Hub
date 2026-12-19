@@ -1,0 +1,24 @@
+export type MemberRole = 'adult' | 'child'
+
+export interface Household {
+  id: string
+  name: string
+  timezone: string
+}
+
+export interface Member {
+  id: string
+  household_id: string
+  user_id: string | null
+  display_name: string
+  colour: string
+  role: MemberRole
+}
+
+/** Colours offered when adding a family member (readable on light and dark backgrounds). */
+export const MEMBER_COLOURS = ['#2563eb', '#db2777', '#16a34a', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626'] as const
+
+/** Shows a 10-character invite code as two groups of five for reading aloud. */
+export function formatInviteCode(code: string): string {
+  return code.length === 10 ? `${code.slice(0, 5)} ${code.slice(5)}` : code
+}

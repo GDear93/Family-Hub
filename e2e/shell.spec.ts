@@ -7,7 +7,7 @@ test('Today screen shows the clock', async ({ page }) => {
 
 test('navigation reaches every section', async ({ page }) => {
   await page.goto('/')
-  for (const name of ['Calendar', 'Lists', 'Chores', 'Meals']) {
+  for (const name of ['Calendar', 'Lists', 'Chores', 'Meals', 'Family']) {
     await page.getByRole('link', { name }).locator('visible=true').first().click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   }

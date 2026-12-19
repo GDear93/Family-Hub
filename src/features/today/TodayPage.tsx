@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useWakeLock } from '../../hooks/useWakeLock'
 import { formatClock, formatLongDate, greeting } from '../../lib/time'
+import { useHousehold } from '../../household/context'
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
 
@@ -16,6 +17,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 export function TodayPage() {
   const now = useNow()
+  const { me } = useHousehold()
   // Display mode keeps the screen awake: meant for the kitchen iPad.
   const [displayMode, setDisplayMode] = useState(false)
   const wake = useWakeLock(displayMode)
@@ -24,7 +26,10 @@ export function TodayPage() {
     <div className="mx-auto max-w-6xl p-6 md:p-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-lg text-slate-500">{greeting(now)}</p>
+          <p className="text-lg text-slate-500">
+            {greeting(now)}
+            {me ? `, ${me.display_name}` : ''}
+          </p>
           <p className="text-7xl font-semibold tabular-nums tracking-tight md:text-8xl" data-testid="clock">
             {formatClock(now)}
           </p>

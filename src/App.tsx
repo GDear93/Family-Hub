@@ -1,21 +1,32 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
 import { AppShell } from './components/AppShell'
+import { Gate } from './components/Gate'
 import { Placeholder } from './components/Placeholder'
+import { FamilyPage } from './features/family/FamilyPage'
 import { TodayPage } from './features/today/TodayPage'
+import { HouseholdProvider } from './household/HouseholdProvider'
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<TodayPage />} />
-          <Route path="calendar" element={<Placeholder title="Calendar" phase={3} />} />
-          <Route path="lists" element={<Placeholder title="Lists" phase={2} />} />
-          <Route path="chores" element={<Placeholder title="Chores" phase={2} />} />
-          <Route path="meals" element={<Placeholder title="Meals" phase={5} />} />
-          <Route path="*" element={<Placeholder title="Not found" phase={0} />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <HouseholdProvider>
+        <BrowserRouter>
+          <Gate>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route index element={<TodayPage />} />
+                <Route path="calendar" element={<Placeholder title="Calendar" phase={3} />} />
+                <Route path="lists" element={<Placeholder title="Lists" phase={2} />} />
+                <Route path="chores" element={<Placeholder title="Chores" phase={2} />} />
+                <Route path="meals" element={<Placeholder title="Meals" phase={5} />} />
+                <Route path="family" element={<FamilyPage />} />
+                <Route path="*" element={<Placeholder title="Not found" phase={0} />} />
+              </Route>
+            </Routes>
+          </Gate>
+        </BrowserRouter>
+      </HouseholdProvider>
+    </AuthProvider>
   )
 }
