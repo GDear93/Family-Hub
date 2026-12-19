@@ -6,5 +6,7 @@
     "directory": "./dist",
     // Serve index.html for unknown paths so deep links like /calendar work on refresh.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Branch builds publish a Preview (a separate URL) instead of failing.
+  "previews": {}
 }
