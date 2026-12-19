@@ -74,12 +74,12 @@ jobs:
             priv=$(echo "$keys" | jq -r .privateKey)
             echo "::add-mask::$priv"
             pub=$(echo "$keys" | jq -r .publicKey)
-            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" VAPID_PUBLIC_KEY="$pub" VAPID_PRIVATE_KEY="$priv" VAPID_SUBJECT="https://family-hub.g-dear.workers.dev" >/dev/null
+            supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" VAPID_PUBLIC_KEY="$pub" VAPID_PRIVATE_KEY="$priv" VAPID_SUBJECT="https://family-hub.g-dear.workers.dev" >/dev/null
             echo "Created VAPID keys."
           fi
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" CRON_SECRET="$secret" >/dev/null
+          supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" CRON_SECRET="$secret" >/dev/null
           echo "CRON_SECRET=$secret" >> "$GITHUB_ENV"
       - name: Deploy Edge Functions
         run: |
