@@ -13,9 +13,11 @@ jobs:
       - name: DNS
         run: getent hosts dmbboqmtymzgfbppfyug.supabase.co || echo "DNS FAILED"
       - name: Auth health
-        run: curl -sS -i "$URL/auth/v1/health" -H "apikey: $KEY" | head -20 || true
+        run: |
+          curl -sS -i "$URL/auth/v1/health" -H "apikey: $KEY" | head -20 || true
       - name: Auth settings
-        run: curl -sS "$URL/auth/v1/settings" -H "apikey: $KEY" || true
+        run: |
+          curl -sS "$URL/auth/v1/settings" -H "apikey: $KEY" || true
       - name: CORS preflight for signup
         run: |
           curl -sS -i -X OPTIONS "$URL/auth/v1/signup" \
@@ -23,4 +25,5 @@ jobs:
             -H "Access-Control-Request-Method: POST" \
             -H "Access-Control-Request-Headers: apikey,authorization,content-type,x-client-info,x-supabase-api-version" | head -25 || true
       - name: REST reachability
-        run: curl -sS -i "$URL/rest/v1/households?select=id&limit=1" -H "apikey: $KEY" -H "Origin: $ORIGIN" | head -20 || true
+        run: |
+          curl -sS -i "$URL/rest/v1/households?select=id&limit=1" -H "apikey: $KEY" -H "Origin: $ORIGIN" | head -20 || true
