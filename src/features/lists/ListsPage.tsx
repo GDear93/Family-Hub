@@ -4,6 +4,7 @@ import { useHousehold } from '../../household/context'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { List, ListItem, Member } from '../../lib/types'
 import { useLists } from './useLists'
+import { SwipeRow, UndoBar } from './SwipeRow'
 import { EditListForm, NewListForm } from './ListSettings'
 
 function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
@@ -56,7 +57,7 @@ function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
   }
 
   return (
-    <li className="flex items-center gap-1 py-1">
+    <SwipeRow onDelete={onDelete} label={item.text}>
       <TickButton checked={item.done} onToggle={onToggle} label={`${item.done ? 'Untick' : 'Tick'} ${item.text}`} />
       <button type="button" className="min-h-11 min-w-0 flex-1 text-left text-lg" onClick={() => setEditing(true)} aria-label={`Edit ${item.text}`}>
         <span className={item.done ? 'text-slate-400 line-through' : ''}>{item.text}</span>
@@ -67,7 +68,10 @@ function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
           {who.display_name}
         </span>
       )}
-    </li>
+      <button type="button" onClick={onDelete} aria-label={`Delete ${item.text}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-red-600 night:hover:bg-slate-800">
+        ×
+      </button>
+    </SwipeRow>
   )
 }
 
@@ -77,6 +81,7 @@ export function ListsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [newText, setNewText] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [undo, setUndo] = useState<ListItem | null>(null)
   const [managing, setManaging] = useState<'new' | 'edit' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -129,11 +134,21 @@ export function ListsPage() {
       () => client.from('list_items').update({ text, assignee_id }).eq('id', item.id),
     )
 
-  const remove = (item: ListItem) =>
-    run(
+  const remove = (item: ListItem) => {
+    setUndo(item)
+    return run(
       (all) => all.filter((i) => i.id !== item.id),
       () => client.from('list_items').delete().eq('id', item.id),
     )
+  }
+
+  const restore = (item: ListItem) => {
+    setUndo(null)
+    return run(
+      (all) => [...all, item],
+      () => client.from('list_items').insert({ id: item.id, household_id: householdId, list_id: item.list_id, text: item.text, done: item.done, done_at: item.done_at, assignee_id: item.assignee_id }),
+    )
+  }
 
   const clearDone = () => {
     const ids = done.map((i) => i.id)
@@ -250,6 +265,7 @@ export function ListsPage() {
           )}
         </>
       )}
+      {undo && <UndoBar key={undo.id} text={undo.text} onUndo={() => void restore(undo)} onDismiss={() => setUndo(null)} />}
     </div>
   )
 }
