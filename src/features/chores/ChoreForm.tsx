@@ -14,7 +14,7 @@ function initialMode(r: Repeat): Mode {
 }
 
 const chip = (on: boolean) =>
-  `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
+  `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
 
 /** Add or edit a chore: what, who, and how often. */
 export function ChoreForm({ householdId, members, today, chore, onDone }: { householdId: string; members: Member[]; today: string; chore?: Chore; onDone: () => void }) {
@@ -108,7 +108,7 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
         {mode === 'every' && (
           <div className="mt-3 flex items-center gap-3">
             <span>Every</span>
-            <input aria-label="Number of days" type="number" inputMode="numeric" min={2} max={60} value={interval} onChange={(e) => setInterval(Number(e.target.value))} className="min-h-11 w-20 rounded-xl border border-slate-300 bg-white px-3 text-center text-base night:border-slate-700 night:bg-slate-900" />
+            <input aria-label="Number of days" type="number" inputMode="numeric" min={2} max={60} value={interval} onChange={(e) => setInterval(Number(e.target.value))} className="min-h-11 w-20 rounded-control border border-slate-300 bg-surface px-3 text-center text-base night:border-slate-700 night:bg-slate-900" />
             <span>days, starting today</span>
           </div>
         )}

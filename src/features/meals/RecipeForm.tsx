@@ -48,13 +48,13 @@ function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string
       <legend className="text-sm font-medium text-slate-700 night:text-slate-300">Tags (optional)</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((t) => (
-          <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${has(t) ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
+          <button key={t} type="button" aria-pressed={has(t)} onClick={() => toggle(t)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${has(t) ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
             {t}
           </button>
         ))}
       </div>
       <div className="mt-2 flex gap-2">
-        <input aria-label="New tag" placeholder="Add your own, e.g. Sunday roast" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={custom} maxLength={30} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }} />
+        <input aria-label="New tag" placeholder="Add your own, e.g. Sunday roast" className="block min-h-11 min-w-0 flex-1 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={custom} maxLength={30} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }} />
         <Button variant="secondary" onClick={addCustom} disabled={!custom.trim()}>
           Add tag
         </Button>
@@ -63,7 +63,7 @@ function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string
   )
 }
 
-const area = 'mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base night:border-slate-700 night:bg-slate-900'
+const area = 'mt-1 block w-full rounded-control border border-slate-300 bg-surface px-3 py-2 text-base night:border-slate-700 night:bg-slate-900'
 
 /** Add, edit or import a recipe. Ingredients are typed one per line and parsed on save. */
 export function RecipeForm({ householdId, recipe, imported, onDone }: { householdId: string; recipe?: Recipe; imported?: ImportedRecipe; onDone: (id?: string) => void }) {
@@ -147,14 +147,14 @@ export function RecipeForm({ householdId, recipe, imported, onDone }: { househol
 
   return (
     <form onSubmit={save} className="space-y-4">
-      {imported && <p className="rounded-xl bg-emerald-50 p-3 text-emerald-900 night:bg-emerald-950 night:text-emerald-200">Imported. Check it over, add tags, then tap Add recipe.</p>}
+      {imported && <p className="rounded-control bg-emerald-50 p-3 text-emerald-900 night:bg-emerald-950 night:text-emerald-200">Imported. Check it over, add tags, then tap Add recipe.</p>}
       {!recipe && !imported && (
-        <div className="rounded-xl bg-slate-100 p-3 night:bg-slate-800">
+        <div className="rounded-control bg-slate-100 p-3 night:bg-slate-800">
           <label htmlFor="import-url" className="block text-sm font-medium text-slate-700 night:text-slate-300">
             Import from a recipe website (optional)
           </label>
           <div className="mt-1 flex gap-2">
-            <input id="import-url" type="url" inputMode="url" placeholder="Paste a recipe link" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} />
+            <input id="import-url" type="url" inputMode="url" placeholder="Paste a recipe link" className="block min-h-11 min-w-0 flex-1 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} />
             <Button variant="secondary" onClick={() => void runImport()} disabled={importing || !/^https?:\/\//i.test(importUrl.trim())}>
               {importing ? 'Importing…' : 'Import'}
             </Button>

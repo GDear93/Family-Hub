@@ -86,7 +86,7 @@ export function RecipeView({ recipe, householdId, shoppingListId, currentItems, 
       )}
 
       {shopping && (
-        <section className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 night:bg-slate-950 night:ring-slate-800" aria-label="Add to Shopping">
+        <section className="rounded-card bg-slate-50 p-4 ring-1 ring-slate-200 night:bg-slate-950 night:ring-slate-800" aria-label="Add to Shopping">
           <h3 className="mb-2 font-semibold">Add to Shopping (serves {servings})</h3>
           <ShoppingPreview
             householdId={householdId}
@@ -100,7 +100,7 @@ export function RecipeView({ recipe, householdId, shoppingListId, currentItems, 
         </section>
       )}
 
-      {recipe.notes && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{recipe.notes}</p>}
+      {recipe.notes && <p className="rounded-control bg-amber-50 p-3 text-amber-900">{recipe.notes}</p>}
       {recipe.source_url && (
         <a href={recipe.source_url} target="_blank" rel="noreferrer noopener" className="inline-block min-h-11 py-2 text-brand-600 underline">
           Original recipe

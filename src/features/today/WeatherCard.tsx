@@ -63,7 +63,7 @@ export function WeatherCard({ household }: { household: Household }) {
         {weather.days.map((d, i) => {
           const desc = describeWeather(d.code)
           return (
-            <li key={d.date} className="rounded-xl bg-slate-50 p-2 night:bg-slate-800">
+            <li key={d.date} className="rounded-control bg-slate-50 p-2 night:bg-slate-800">
               <p className="text-sm font-medium">{dayName(d.date, i)}</p>
               <p className="text-2xl" aria-label={desc.label}>{desc.icon}</p>
               <p className="text-sm tabular-nums">

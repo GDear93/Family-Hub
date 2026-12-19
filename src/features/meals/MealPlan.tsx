@@ -20,11 +20,11 @@ function MealPicker({ recipes, onPick, onCancel }: { recipes: Recipe[]; onPick: 
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 space-y-2 rounded-xl bg-slate-100 p-2 night:bg-slate-800">
-      <input autoFocus aria-label="Meal" placeholder="Search recipes or type a meal" className="block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={text} onChange={(e) => setText(e.target.value)} maxLength={120} />
+    <form onSubmit={submit} className="mt-2 space-y-2 rounded-control bg-slate-100 p-2 night:bg-slate-800">
+      <input autoFocus aria-label="Meal" placeholder="Search recipes or type a meal" className="block min-h-11 w-full rounded-lg border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={text} onChange={(e) => setText(e.target.value)} maxLength={120} />
       <div className="flex flex-wrap gap-1.5">
         {matches.map((r) => (
-          <button key={r.id} type="button" className="min-h-11 rounded-full bg-white px-3 text-sm ring-1 ring-slate-300 night:bg-slate-900 night:ring-slate-700" onClick={() => onPick({ recipeId: r.id })}>
+          <button key={r.id} type="button" className="min-h-11 rounded-full bg-surface px-3 text-sm ring-1 ring-slate-300 night:bg-slate-900 night:ring-slate-700" onClick={() => onPick({ recipeId: r.id })}>
             {r.title}
           </button>
         ))}
@@ -72,7 +72,7 @@ export function MealPlan({ householdId, weekStart, today, plan, recipes, onChang
       <ErrorText>{error}</ErrorText>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((date) => (
-          <section key={date} aria-label={fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })} className={`rounded-2xl p-3 ring-1 ${date === today ? 'bg-brand-50 ring-brand-600 night:bg-slate-900' : 'bg-white ring-slate-200 night:bg-slate-900 night:ring-slate-800'}`}>
+          <section key={date} aria-label={fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })} className={`rounded-card p-3 ring-1 ${date === today ? 'bg-brand-50 ring-brand-600 night:bg-slate-900' : 'bg-surface ring-slate-200 night:bg-slate-900 night:ring-slate-800'}`}>
             <h3 className="font-semibold">
               {fmt(date, { weekday: 'long' })} <span className="font-normal text-slate-500">{fmt(date, { day: 'numeric', month: 'short' })}</span>
             </h3>

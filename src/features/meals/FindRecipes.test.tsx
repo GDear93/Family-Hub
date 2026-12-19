@@ -19,21 +19,13 @@ describe('FindRecipes', () => {
     expect(screen.getByRole('link', { name: 'Waitrose' }).getAttribute('href')).toContain('site%3Awaitrose.com')
   })
 
-  it('imports the link on the clipboard', async () => {
-    Object.assign(navigator, { clipboard: { readText: vi.fn().mockResolvedValue('Chicken traybake | BBC Good Food https://www.bbcgoodfood.com/recipes/x') } })
+  it('imports as soon as a link is pasted', async () => {
     invoke.mockResolvedValue({ data: { recipe }, error: null })
     const onImported = vi.fn()
     render(<FindRecipes onImported={onImported} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Paste link' }))
+    fireEvent.paste(screen.getByLabelText(/paste the link here/), { clipboardData: { getData: () => 'Chicken traybake | BBC Good Food https://www.bbcgoodfood.com/recipes/x' } })
     await waitFor(() => expect(onImported).toHaveBeenCalledWith(recipe))
     expect(invoke).toHaveBeenCalledWith('recipe-import', { body: { url: 'https://www.bbcgoodfood.com/recipes/x' } })
-  })
-
-  it('falls back to a box when the clipboard is blocked', async () => {
-    Object.assign(navigator, { clipboard: { readText: vi.fn().mockRejectedValue(new Error('denied')) } })
-    render(<FindRecipes onImported={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Paste link' }))
-    expect(await screen.findByLabelText('Recipe link')).toBeInTheDocument()
   })
 })
 

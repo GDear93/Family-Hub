@@ -47,7 +47,7 @@ export function SwipeRow({ children, onDelete, label }: { children: ReactNode; o
         Delete
       </div>
       <div
-        className="relative flex touch-pan-y items-center gap-1 bg-slate-50 py-1 night:bg-slate-950"
+        className="relative flex touch-pan-y items-center gap-1 bg-surface px-2 py-1 night:bg-slate-900"
         style={{ transform: `translateX(${leaving ? '-100%' : `${dx}px`})`, transition: dragging ? 'none' : 'transform 150ms ease-out' }}
         onPointerDown={down}
         onPointerMove={move}
@@ -75,7 +75,7 @@ export function UndoBar({ text, onUndo, onDismiss }: { text: string; onUndo: () 
     return () => clearTimeout(t)
   }, [])
   return (
-    <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-3 text-white shadow-lg md:bottom-8">
+    <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-slate-900 px-5 py-3 text-white shadow-lg md:bottom-8">
       <span className="truncate">Deleted “{text}”</span>
       <button type="button" onClick={onUndo} className="min-h-11 shrink-0 px-2 font-semibold text-sky-300">
         Undo

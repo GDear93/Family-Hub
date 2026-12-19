@@ -2,30 +2,56 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useNow } from '../hooks/useNow'
 import { useNightMode } from '../hooks/useNightMode'
 import { useAuth } from '../auth/context'
+import { SECTION_BG, SECTION_ICONS, type Section } from './icons'
 
-type Tab = { to: string; label: string; icon: string }
+type Tab = { to: string; label: string; section: Section }
 
-// Simple stroke icons (24x24 paths) to avoid an icon dependency for now.
 const TABS: Tab[] = [
-  { to: '/', label: 'Today', icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { to: '/calendar', label: 'Calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
-  { to: '/lists', label: 'Lists', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
-  { to: '/chores', label: 'Chores', icon: 'm5 12 4 4 10-10' },
-  { to: '/meals', label: 'Meals', icon: 'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10' },
-  { to: '/family', label: 'Family', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-5-5' },
+  { to: '/', label: 'Today', section: 'today' },
+  { to: '/calendar', label: 'Calendar', section: 'calendar' },
+  { to: '/lists', label: 'Lists', section: 'lists' },
+  { to: '/chores', label: 'Chores', section: 'chores' },
+  { to: '/meals', label: 'Meals', section: 'meals' },
+  { to: '/family', label: 'Family', section: 'family' },
 ]
 
-function Icon({ d }: { d: string }) {
+function RailLink({ tab }: { tab: Tab }) {
+  const Icon = SECTION_ICONS[tab.section]
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
+    <NavLink
+      to={tab.to}
+      end={tab.to === '/'}
+      className={({ isActive }) =>
+        `group flex items-center gap-3 rounded-control px-3 py-2.5 text-base font-semibold transition-colors ${isActive ? 'bg-slate-100 text-slate-900 night:bg-slate-800 night:text-slate-50' : 'text-slate-600 hover:bg-slate-100/70 night:text-slate-400 night:hover:bg-slate-800/60'}`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span className={`flex h-9 w-9 items-center justify-center rounded-control transition-colors ${isActive ? `${SECTION_BG[tab.section]} text-white` : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200 night:bg-slate-800 night:text-slate-400'}`}>
+            <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          {tab.label}
+        </>
+      )}
+    </NavLink>
   )
 }
 
-const linkBase = 'flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium transition-colors'
-const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `${linkBase} ${isActive ? 'bg-brand-800 text-white' : 'text-slate-600 hover:bg-slate-200 night:text-slate-300 night:hover:bg-slate-800'}`
+function BarLink({ tab }: { tab: Tab }) {
+  const Icon = SECTION_ICONS[tab.section]
+  return (
+    <NavLink to={tab.to} end={tab.to === '/'} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+      {({ isActive }) => (
+        <>
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-colors ${isActive ? `${SECTION_BG[tab.section]} text-white` : 'text-slate-500 night:text-slate-400'}`}>
+            <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <span className={isActive ? 'text-slate-900 night:text-slate-50' : 'text-slate-500 night:text-slate-400'}>{tab.label}</span>
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 export function AppShell() {
   const now = useNow(60_000)
@@ -35,13 +61,15 @@ export function AppShell() {
   return (
     <div className="flex h-full flex-col md:flex-row">
       {/* iPad / desktop: side rail */}
-      <nav aria-label="Main" className="safe-top hidden w-56 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-3 md:flex night:border-slate-800 night:bg-slate-900">
-        <div className="mb-4 px-3 pt-2 text-lg font-semibold text-brand-800 night:text-slate-100">Family Hub</div>
+      <nav aria-label="Main" className="safe-top hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200/80 bg-surface p-4 md:flex night:border-slate-800 night:bg-slate-900">
+        <div className="mb-5 flex items-center gap-2.5 px-2 pt-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-600 text-lg font-bold text-white" aria-hidden="true">
+            F
+          </span>
+          <span className="font-display text-xl font-bold text-slate-900 night:text-slate-50">Family Hub</span>
+        </div>
         {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.to === '/'} className={linkClass}>
-            <Icon d={t.icon} />
-            {t.label}
-          </NavLink>
+          <RailLink key={t.to} tab={t} />
         ))}
       </nav>
 
@@ -55,19 +83,9 @@ export function AppShell() {
       </main>
 
       {/* iPhone: bottom tab bar */}
-      <nav aria-label="Tabs" className="safe-bottom grid grid-cols-6 border-t border-slate-200 bg-white md:hidden night:border-slate-800 night:bg-slate-900">
+      <nav aria-label="Tabs" className="safe-bottom grid grid-cols-6 border-t border-slate-200/80 bg-surface/95 backdrop-blur md:hidden night:border-slate-800 night:bg-slate-900/95">
         {TABS.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.to === '/'}
-            className={({ isActive }) =>
-              `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive ? 'text-brand-800 night:text-white' : 'text-slate-500'}`
-            }
-          >
-            <Icon d={t.icon} />
-            {t.label}
-          </NavLink>
+          <BarLink key={t.to} tab={t} />
         ))}
       </nav>
     </div>

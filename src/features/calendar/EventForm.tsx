@@ -12,7 +12,7 @@ function roundedNextHour(now: Date, tz: string): string {
 }
 
 const chip = (on: boolean) =>
-  `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
+  `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
 
 const REMINDERS: [string, string][] = [
   ['', 'None'],
@@ -169,7 +169,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
         <label htmlFor="event-repeat" className="block text-sm font-medium text-slate-700 night:text-slate-300">
           Repeat
         </label>
-        <select id="event-repeat" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatChoice)}>
+        <select id="event-repeat" className="mt-1 min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatChoice)}>
           {(Object.keys(REPEAT_LABELS) as RepeatChoice[]).map((c) => (
             <option key={c} value={c}>
               {REPEAT_LABELS[c]}
@@ -183,7 +183,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
         <label htmlFor="event-reminder" className="block text-sm font-medium text-slate-700 night:text-slate-300">
           Phone reminder
         </label>
-        <select id="event-reminder" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={reminder} onChange={(e) => setReminder(e.target.value)}>
+        <select id="event-reminder" className="mt-1 min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={reminder} onChange={(e) => setReminder(e.target.value)}>
           {(allDay ? ALL_DAY_REMINDERS : REMINDERS).map(([v, label]) => (
             <option key={v} value={v}>
               {label}
@@ -198,7 +198,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
         <label htmlFor="event-notes" className="block text-sm font-medium text-slate-700 night:text-slate-300">
           Notes (optional)
         </label>
-        <textarea id="event-notes" rows={3} maxLength={2000} className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base night:border-slate-700 night:bg-slate-900" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea id="event-notes" rows={3} maxLength={2000} className="mt-1 block w-full rounded-control border border-slate-300 bg-surface px-3 py-2 text-base night:border-slate-700 night:bg-slate-900" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
 
       <ErrorText>{error}</ErrorText>

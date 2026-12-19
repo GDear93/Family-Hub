@@ -1,5 +1,6 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, Card, ErrorText, SignInNeeded, TextField } from '../../components/ui'
+import { Button, Card, ErrorText, SignInNeeded, TextField, PageHeader } from '../../components/ui'
 import { useNow } from '../../hooks/useNow'
 import { useHousehold } from '../../household/context'
 import { addDays } from '../../lib/recurrence'
@@ -44,7 +45,7 @@ function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: strin
           <label htmlFor="plan-slot" className="block text-sm font-medium text-slate-700 night:text-slate-300">
             Meal
           </label>
-          <select id="plan-slot" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
+          <select id="plan-slot" className="mt-1 min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
             {SLOTS.map((s) => (
               <option key={s.slot} value={s.slot}>
                 {s.label}
@@ -101,19 +102,18 @@ export function MealsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-semibold">Meals</h1>
-        <div role="tablist" aria-label="Meals" className="flex rounded-full bg-slate-200 p-1 night:bg-slate-800">
+      <PageHeader title="Meals" section="meals">
+        <div role="tablist" aria-label="Meals" className="flex rounded-full bg-slate-200/70 p-1 night:bg-slate-800">
           {TABS.map(([t, label]) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-medium ${tab === t ? 'bg-white shadow-sm night:bg-slate-950' : 'text-slate-600 night:text-slate-400'}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${tab === t ? 'bg-surface text-slate-900 shadow-sm night:bg-slate-700 night:text-white' : 'text-slate-600 night:text-slate-400'}`}>
               {label}
             </button>
           ))}
         </div>
-      </div>
+      </PageHeader>
       <ErrorText>{error}</ErrorText>
       {notice && (
-        <p role="status" className="rounded-xl bg-green-50 p-3 text-green-900">
+        <p role="status" className="rounded-control bg-green-50 p-3 text-green-900">
           {notice}
         </p>
       )}
@@ -121,14 +121,14 @@ export function MealsPage() {
       {tab === 'plan' && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" aria-label="Previous week" onClick={() => setWeekStart((w) => addDays(w, -7))}>
-              ‹
+            <Button variant="secondary" className="w-11 px-0" aria-label="Previous week" onClick={() => setWeekStart((w) => addDays(w, -7))}>
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </Button>
             <Button variant="secondary" onClick={() => setWeekStart(startOfWeek(today))}>
               This week
             </Button>
-            <Button variant="secondary" aria-label="Next week" onClick={() => setWeekStart((w) => addDays(w, 7))}>
-              ›
+            <Button variant="secondary" className="w-11 px-0" aria-label="Next week" onClick={() => setWeekStart((w) => addDays(w, 7))}>
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </Button>
             <h2 className="ml-2 mr-auto text-xl font-semibold">Week of {fmt(weekStart, { day: 'numeric', month: 'long' })}</h2>
             {!previewing && (
@@ -211,7 +211,7 @@ export function MealsPage() {
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                <input aria-label="Search recipes" type="search" placeholder="Search by name, ingredient or tag" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input aria-label="Search recipes" type="search" placeholder="Search by name, ingredient or tag" className="block min-h-11 min-w-0 flex-1 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={search} onChange={(e) => setSearch(e.target.value)} />
                 <Button variant="secondary" onClick={() => setFinding((f) => !f)} aria-expanded={finding}>
                   Find recipes
                 </Button>
@@ -233,7 +233,7 @@ export function MealsPage() {
                   {allTags.map((t) => {
                     const on = tagFilter.includes(t)
                     return (
-                      <button key={t} type="button" aria-pressed={on} onClick={() => setTagFilter((f) => (on ? f.filter((x) => x !== t) : [...f, t]))} className={`min-h-10 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
+                      <button key={t} type="button" aria-pressed={on} onClick={() => setTagFilter((f) => (on ? f.filter((x) => x !== t) : [...f, t]))} className={`min-h-10 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
                         {t}
                       </button>
                     )
@@ -251,12 +251,12 @@ export function MealsPage() {
                 </p>
               )}
               {data.recipes.length === 0 ? (
-                <p className="rounded-2xl bg-white p-6 text-center text-slate-500 ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">No recipes yet. Add one, or paste a link from a recipe website.</p>
+                <p className="rounded-card bg-surface p-6 text-center text-slate-500 ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">No recipes yet. Add one, or paste a link from a recipe website.</p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((r) => (
                     <li key={r.id}>
-                      <button type="button" onClick={() => setViewing(r.id)} className="flex min-h-16 w-full flex-col items-start rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">
+                      <button type="button" onClick={() => setViewing(r.id)} className="flex min-h-16 w-full flex-col items-start rounded-card bg-surface p-4 text-left ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800">
                         <span className="text-lg font-medium">{r.title}</span>
                         <span className="text-sm text-slate-500">
                           Serves {r.servings} · {r.ingredients.length} ingredient{r.ingredients.length === 1 ? '' : 's'}

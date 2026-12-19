@@ -13,7 +13,7 @@ function KindPicker({ value, onChange }: { value: Kind; onChange: (k: Kind) => v
       <legend className="text-sm font-medium text-slate-700 night:text-slate-300">Type</legend>
       <div className="mt-1 flex gap-2">
         {(Object.keys(KIND_LABELS) as Kind[]).map((k) => (
-          <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${value === k ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
+          <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${value === k ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
             {KIND_LABELS[k]}
           </button>
         ))}

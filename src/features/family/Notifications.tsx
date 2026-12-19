@@ -32,7 +32,7 @@ function Toggle({ id, label, checked, onChange, children }: { id: string; label:
 
 function TimeSelect({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: string[]; onChange: (v: string) => void }) {
   return (
-    <select id={id} aria-label={label} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select id={id} aria-label={label} className="min-h-11 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)}>
       {!options.includes(value) && <option value={value}>{value}</option>}
       {options.map((t) => (
         <option key={t} value={t}>

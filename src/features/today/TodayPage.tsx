@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useWakeLock } from '../../hooks/useWakeLock'
 import { Link } from 'react-router-dom'
+import { ChevronRight, CloudSun, ShoppingBasket, Timer, type LucideIcon } from 'lucide-react'
+import { SECTION_BG, SECTION_ICONS, type Section } from '../../components/icons'
 import { formatClock, formatLongDate, greeting, todayInZone } from '../../lib/time'
 import { useHousehold } from '../../household/context'
 import { TodayChores } from '../chores/TodayChores'
@@ -14,22 +16,36 @@ import { SLOTS } from '../meals/slots'
 import { countdownLabel, upcomingCountdowns } from '../calendar/countdowns'
 import { WeatherCard } from './WeatherCard'
 
-const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
+const card = 'rounded-card bg-surface p-5 shadow-card ring-1 ring-slate-200/70 night:bg-slate-900 night:ring-slate-800'
 
-function Card({ title, to, children }: { title: string; to?: string; children: ReactNode }) {
+type CardIcon = 'weather' | 'countdown' | 'shopping' | Section
+
+const CARD_ICONS: Record<CardIcon, LucideIcon> = { ...SECTION_ICONS, weather: CloudSun, countdown: Timer, shopping: ShoppingBasket }
+const CARD_COLOURS: Record<CardIcon, string> = { ...SECTION_BG, weather: 'bg-sec-calendar', countdown: 'bg-sec-today', shopping: 'bg-sec-lists' }
+
+function Card({ title, to, icon, children, className = '' }: { title: string; to?: string; icon: CardIcon; children: ReactNode; className?: string }) {
+  const Icon = CARD_ICONS[icon]
   return (
-    <section className={card} aria-label={title}>
-      <h2 className="flex items-center justify-between text-sm font-semibold uppercase tracking-wide text-slate-500">
-        {title}
+    <section className={`${card} ${className}`} aria-label={title}>
+      <h2 className="flex items-center gap-2.5 text-base font-bold text-slate-800 night:text-slate-100">
+        <span className={`flex h-8 w-8 items-center justify-center rounded-control ${CARD_COLOURS[icon]} text-white`} aria-hidden="true">
+          <Icon className="h-4.5 w-4.5" strokeWidth={2.4} />
+        </span>
+        <span className="mr-auto">{title}</span>
         {to && (
-          <Link to={to} className="text-xs normal-case tracking-normal text-brand-600 night:text-slate-400">
+          <Link to={to} className="flex min-h-11 items-center gap-0.5 px-1 text-sm font-semibold text-slate-500 hover:text-slate-800 night:text-slate-400" aria-label={`Open ${title}`}>
             Open
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         )}
       </h2>
       <div className="mt-3 text-slate-700 night:text-slate-300">{children}</div>
     </section>
   )
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="text-slate-500 night:text-slate-400">{children}</p>
 }
 
 export function TodayPage() {
@@ -50,37 +66,41 @@ export function TodayPage() {
   const wake = useWakeLock(displayMode)
 
   return (
-    <div className="mx-auto max-w-6xl p-6 md:p-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-lg text-slate-500">
-            {greeting(now)}
-            {me ? `, ${me.display_name}` : ''}
-          </p>
-          <p className="text-7xl font-semibold tabular-nums tracking-tight md:text-8xl" data-testid="clock">
-            {formatClock(now)}
-          </p>
-          <p className="mt-1 text-2xl text-slate-600 night:text-slate-300">{formatLongDate(now)}</p>
+    <div className="mx-auto max-w-6xl p-5 md:p-10">
+      <header className="relative overflow-hidden rounded-card bg-brand-600 px-6 py-7 text-white shadow-card md:px-10 md:py-9 night:bg-slate-900 night:ring-1 night:ring-slate-800">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 night:bg-white/[0.04]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-24 h-56 w-56 rounded-full bg-white/5 night:bg-white/[0.03]" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-lg font-semibold text-white/85">
+              {greeting(now)}
+              {me ? `, ${me.display_name}` : ''}
+            </p>
+            <p className="font-display text-7xl font-bold tabular-nums tracking-tight md:text-8xl" data-testid="clock">
+              {formatClock(now)}
+            </p>
+            <p className="mt-1 text-xl font-medium text-white/85 md:text-2xl">{formatLongDate(now)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDisplayMode((v) => !v)}
+            className="hidden min-h-11 rounded-full bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/25 md:block"
+            aria-pressed={displayMode}
+            title="Keeps the screen awake, for the kitchen iPad"
+          >
+            {displayMode ? (wake.active ? 'Screen staying awake' : 'Keep-awake not supported here') : 'Keep screen awake'}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setDisplayMode((v) => !v)}
-          className="hidden min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 md:block night:border-slate-700 night:text-slate-300"
-          aria-pressed={displayMode}
-          title="Keeps the screen awake, for the kitchen iPad"
-        >
-          {displayMode ? (wake.active ? 'Screen staying awake' : 'Keep-awake not supported here') : 'Keep screen awake'}
-        </button>
       </header>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid gap-4 md:mt-6 md:grid-cols-2 lg:grid-cols-3">
         {household && (
-          <Card title="Weather">
+          <Card title="Weather" icon="weather">
             <WeatherCard household={household} />
           </Card>
         )}
         {countdowns.length > 0 && (
-          <Card title="Countdowns" to="/calendar">
+          <Card title="Countdowns" to="/calendar" icon="countdown">
             <ul className="space-y-2">
               {countdowns.map((c) => (
                 <li key={c.key} className="flex items-baseline justify-between gap-3">
@@ -91,16 +111,16 @@ export function TodayPage() {
             </ul>
           </Card>
         )}
-        <Card title="Today's events" to="/calendar">
+        <Card title="Today's events" to="/calendar" icon="calendar">
           {todaysEvents.length === 0 ? (
-            'Nothing planned today.'
+            <Empty>Nothing planned today.</Empty>
           ) : (
             <ul className="space-y-2">
               {todaysEvents.map((o) => {
                 const colour = members.find((m) => m.id === o.event.member_ids[0])?.colour ?? '#64748b'
                 return (
                   <li key={o.key} className="flex gap-3">
-                    <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />
+                    <span className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />
                     <span>
                       <span className="block text-sm text-slate-500">{timeLabel(o, today, tz)}</span>
                       <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{o.event.title}</span>
@@ -111,9 +131,9 @@ export function TodayPage() {
             </ul>
           )}
         </Card>
-        <Card title="Meals" to="/meals">
+        <Card title="Meals" to="/meals" icon="meals">
           {meals.data.plan.length === 0 ? (
-            'Nothing planned today.'
+            <Empty>Nothing planned today.</Empty>
           ) : (
             <ul className="space-y-2">
               {SLOTS.map(({ slot, label }) => {
@@ -129,27 +149,29 @@ export function TodayPage() {
             </ul>
           )}
         </Card>
-        <Card title="Chores" to="/chores">
+        <Card title="Chores" to="/chores" icon="chores">
           {household ? (
             <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
           ) : (
-            'Sign in to see chores.'
+            <Empty>Sign in to see chores.</Empty>
           )}
         </Card>
-        <Card title="Shopping" to="/lists">
+        <Card title="Shopping" to="/lists" icon="shopping">
           {shoppingItems.length === 0 ? (
-            'Nothing on the shopping list.'
+            <Empty>Nothing on the shopping list.</Empty>
           ) : (
             <>
               <p className="font-medium">
                 {shoppingItems.length} item{shoppingItems.length === 1 ? '' : 's'}
               </p>
-              <ul className="mt-1 list-inside list-disc">
-                {shoppingItems.slice(0, 6).map((i) => (
-                  <li key={i.id}>{i.text}</li>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {shoppingItems.slice(0, 8).map((i) => (
+                  <li key={i.id} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700 night:bg-slate-800 night:text-slate-200">
+                    {i.text}
+                  </li>
                 ))}
               </ul>
-              {shoppingItems.length > 6 && <p className="mt-1 text-sm text-slate-500">and {shoppingItems.length - 6} more</p>}
+              {shoppingItems.length > 8 && <p className="mt-2 text-sm text-slate-500">and {shoppingItems.length - 8} more</p>}
             </>
           )}
         </Card>
