@@ -16,8 +16,9 @@ import { shoppingSuggestions } from './shopping'
 import { ShoppingPreview } from './ShoppingPreview'
 import { useMeals } from './useMeals'
 import { searchRecipes, tagsInUse } from './search'
+import { Discover } from './Discover'
 
-type Tab = 'plan' | 'recipes'
+type Tab = 'plan' | 'recipes' | 'discover'
 
 function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: string; recipe: Recipe; today: string; onDone: () => void }) {
   const [date, setDate] = useState(today)
@@ -95,7 +96,7 @@ export function MealsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-semibold">Meals</h1>
         <div role="tablist" aria-label="Meals" className="flex rounded-full bg-slate-200 p-1 night:bg-slate-800">
-          {([['plan', 'Meal plan'], ['recipes', 'Recipes']] as [Tab, string][]).map(([t, label]) => (
+          {([['plan', 'Meal plan'], ['recipes', 'Recipes'], ['discover', 'Discover']] as [Tab, string][]).map(([t, label]) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-medium ${tab === t ? 'bg-white shadow-sm night:bg-slate-950' : 'text-slate-600 night:text-slate-400'}`}>
               {label}
             </button>
@@ -143,6 +144,16 @@ export function MealsPage() {
           )}
           <MealPlan householdId={household.id} weekStart={weekStart} today={today} plan={data.plan} recipes={data.recipes} onChanged={refresh} onOpenRecipe={openRecipe} />
         </>
+      )}
+
+      {tab === 'discover' && (
+        <Discover
+          householdId={household.id}
+          savedRecipes={data.recipes}
+          onSaved={(id) => {
+            void refresh().then(() => openRecipe(id))
+          }}
+        />
       )}
 
       {tab === 'recipes' && (
