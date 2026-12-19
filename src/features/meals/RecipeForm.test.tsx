@@ -55,3 +55,16 @@ describe('RecipeForm tags', () => {
     expect(insert.tags).toEqual(['Freezer', 'Sunday tea'])
   })
 })
+
+describe('RecipeForm paste text', () => {
+  it('sorts pasted text into the recipe fields', () => {
+    render(<RecipeForm householdId="h1" onDone={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Paste text instead' }))
+    fireEvent.change(screen.getByLabelText('Paste the recipe text'), { target: { value: 'Beef chilli\nServes 4\nIngredients\n500g beef mince\n1 onion\nMethod\nBrown the mince, add the onion and simmer for 30 mins.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sort into recipe' }))
+    expect(screen.getByLabelText('Recipe')).toHaveValue('Beef chilli')
+    expect(screen.getByLabelText('Serves')).toHaveValue(4)
+    expect(screen.getByLabelText('Ingredients, one per line')).toHaveValue('500g beef mince\n1 onion')
+    expect(screen.getByLabelText('Method, one step per line')).toHaveValue('Brown the mince, add the onion and simmer for 30 mins.')
+  })
+})
