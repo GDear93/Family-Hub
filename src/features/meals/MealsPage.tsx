@@ -17,8 +17,14 @@ import { ShoppingPreview } from './ShoppingPreview'
 import { useMeals } from './useMeals'
 import { searchRecipes, tagsInUse } from './search'
 import { Discover } from './Discover'
+import { FindRecipes } from './FindRecipes'
+import type { ImportedRecipe } from './importRecipe'
 
 type Tab = 'plan' | 'recipes' | 'discover'
+
+// TheMealDB Discover tab is hidden for now (George prefers other recipe sources). Set to true to bring it back.
+const SHOW_DISCOVER = false
+const TABS: [Tab, string][] = [['plan', 'Meal plan'], ['recipes', 'Recipes'], ...(SHOW_DISCOVER ? ([['discover', 'Discover']] as [Tab, string][]) : [])]
 
 function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: string; recipe: Recipe; today: string; onDone: () => void }) {
   const [date, setDate] = useState(today)
@@ -70,6 +76,8 @@ export function MealsPage() {
   const lists = useLists(household?.id)
   const [viewing, setViewing] = useState<string | null>(null)
   const [editing, setEditing] = useState<Recipe | 'new' | null>(null)
+  const [imported, setImported] = useState<ImportedRecipe | null>(null)
+  const [finding, setFinding] = useState(false)
   const [planning, setPlanning] = useState<Recipe | null>(null)
   const [previewing, setPreviewing] = useState(false)
   const [search, setSearch] = useState('')
@@ -96,7 +104,7 @@ export function MealsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-3xl font-semibold">Meals</h1>
         <div role="tablist" aria-label="Meals" className="flex rounded-full bg-slate-200 p-1 night:bg-slate-800">
-          {([['plan', 'Meal plan'], ['recipes', 'Recipes'], ['discover', 'Discover']] as [Tab, string][]).map(([t, label]) => (
+          {TABS.map(([t, label]) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-medium ${tab === t ? 'bg-white shadow-sm night:bg-slate-950' : 'text-slate-600 night:text-slate-400'}`}>
               {label}
             </button>
@@ -146,7 +154,7 @@ export function MealsPage() {
         </>
       )}
 
-      {tab === 'discover' && (
+      {SHOW_DISCOVER && tab === 'discover' && (
         <Discover
           householdId={household.id}
           savedRecipes={data.recipes}
@@ -159,13 +167,15 @@ export function MealsPage() {
       {tab === 'recipes' && (
         <>
           {editing ? (
-            <Card title={editing === 'new' ? 'New recipe' : 'Edit recipe'}>
+            <Card title={editing === 'new' ? (imported ? 'Imported recipe' : 'New recipe') : 'Edit recipe'}>
               <RecipeForm
-                key={editing === 'new' ? 'new' : editing.id}
+                key={editing === 'new' ? `new:${imported?.sourceUrl ?? ''}` : editing.id}
                 householdId={household.id}
                 recipe={editing === 'new' ? undefined : editing}
+                imported={editing === 'new' ? (imported ?? undefined) : undefined}
                 onDone={(id) => {
                   setEditing(null)
+                  setImported(null)
                   if (id) setViewing(id)
                   void refresh()
                 }}
@@ -202,8 +212,22 @@ export function MealsPage() {
             <>
               <div className="flex flex-wrap gap-2">
                 <input aria-label="Search recipes" type="search" placeholder="Search by name, ingredient or tag" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <Button variant="secondary" onClick={() => setFinding((f) => !f)} aria-expanded={finding}>
+                  Find recipes
+                </Button>
                 <Button onClick={() => setEditing('new')}>New recipe</Button>
               </div>
+              {finding && (
+                <Card title="Find recipes online">
+                  <FindRecipes
+                    onImported={(r) => {
+                      setImported(r)
+                      setFinding(false)
+                      setEditing('new')
+                    }}
+                  />
+                </Card>
+              )}
               {allTags.length > 0 && (
                 <div className="flex flex-wrap gap-2" aria-label="Filter by tag">
                   {allTags.map((t) => {
