@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatLongDate, greeting, hourInZone, isNight } from './time'
+import { formatClock, formatLongDate, greeting, hourInZone, isNight, todayInZone } from './time'
 
 describe('time helpers (Europe/London)', () => {
   it('uses GMT in winter', () => {
@@ -33,5 +33,13 @@ describe('time helpers (Europe/London)', () => {
     const d = new Date('2026-11-16T09:05:00Z')
     expect(formatClock(d)).toBe('09:05')
     expect(formatLongDate(d)).toBe('Monday 16 November')
+  })
+})
+
+describe('todayInZone', () => {
+  it('uses the household date, not UTC', () => {
+    // 23:30 UTC on 30 June is already 1 July in London (BST).
+    expect(todayInZone(new Date('2026-06-30T23:30:00Z'))).toBe('2026-07-01')
+    expect(todayInZone(new Date('2026-12-31T23:30:00Z'))).toBe('2026-12-31')
   })
 })

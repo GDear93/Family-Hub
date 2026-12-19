@@ -1,15 +1,26 @@
 import { useState, type ReactNode } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useWakeLock } from '../../hooks/useWakeLock'
-import { formatClock, formatLongDate, greeting } from '../../lib/time'
+import { Link } from 'react-router-dom'
+import { formatClock, formatLongDate, greeting, todayInZone } from '../../lib/time'
 import { useHousehold } from '../../household/context'
+import { TodayChores } from '../chores/TodayChores'
+import { useChores } from '../chores/useChores'
+import { useLists } from '../lists/useLists'
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 night:bg-slate-900 night:ring-slate-800'
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, to, children }: { title: string; to?: string; children: ReactNode }) {
   return (
     <section className={card} aria-label={title}>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+      <h2 className="flex items-center justify-between text-sm font-semibold uppercase tracking-wide text-slate-500">
+        {title}
+        {to && (
+          <Link to={to} className="text-xs normal-case tracking-normal text-brand-600 night:text-slate-400">
+            Open
+          </Link>
+        )}
+      </h2>
       <div className="mt-3 text-slate-700 night:text-slate-300">{children}</div>
     </section>
   )
@@ -17,7 +28,12 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 export function TodayPage() {
   const now = useNow()
-  const { me } = useHousehold()
+  const { me, household, members } = useHousehold()
+  const today = todayInZone(now, household?.timezone)
+  const chores = useChores(household?.id, today)
+  const lists = useLists(household?.id)
+  const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
+  const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
   // Display mode keeps the screen awake: meant for the kitchen iPad.
   const [displayMode, setDisplayMode] = useState(false)
   const wake = useWakeLock(displayMode)
@@ -48,7 +64,30 @@ export function TodayPage() {
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card title="Today's events">No events yet. Calendar arrives in phase 3.</Card>
         <Card title="Meals">Nothing planned. Meal planner arrives in phase 5.</Card>
-        <Card title="Chores">No chores yet. Chores arrive in phase 2.</Card>
+        <Card title="Chores" to="/chores">
+          {household ? (
+            <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
+          ) : (
+            'Sign in to see chores.'
+          )}
+        </Card>
+        <Card title="Shopping" to="/lists">
+          {shoppingItems.length === 0 ? (
+            'Nothing on the shopping list.'
+          ) : (
+            <>
+              <p className="font-medium">
+                {shoppingItems.length} item{shoppingItems.length === 1 ? '' : 's'}
+              </p>
+              <ul className="mt-1 list-inside list-disc">
+                {shoppingItems.slice(0, 6).map((i) => (
+                  <li key={i.id}>{i.text}</li>
+                ))}
+              </ul>
+              {shoppingItems.length > 6 && <p className="mt-1 text-sm text-slate-500">and {shoppingItems.length - 6} more</p>}
+            </>
+          )}
+        </Card>
       </div>
     </div>
   )

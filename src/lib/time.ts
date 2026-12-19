@@ -27,3 +27,8 @@ export function formatClock(date: Date, timeZone = HOUSEHOLD_TZ): string {
 export function formatLongDate(date: Date, timeZone = HOUSEHOLD_TZ): string {
   return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(date)
 }
+
+/** Today's calendar date ('YYYY-MM-DD') in the household timezone. */
+export function todayInZone(now: Date = new Date(), timeZone = HOUSEHOLD_TZ): string {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(now)
+}
