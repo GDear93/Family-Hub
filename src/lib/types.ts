@@ -54,3 +54,16 @@ export interface ChoreCompletion {
   due_date: string
   completed_by: string | null
 }
+
+export interface CalendarEvent {
+  id: string
+  title: string
+  notes: string | null
+  location: string | null
+  all_day: boolean
+  starts_at: string
+  ends_at: string
+  rrule: string | null
+  exdates: string[]
+  member_ids: string[]
+}
