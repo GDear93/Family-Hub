@@ -1,0 +1,15 @@
+name: Verify invite-only
+on:
+  push:
+    branches: [verify-invite]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Uninvited sign-up must be refused
+        run: |
+          code=$(curl -sS -o body.json -w "%{http_code}" -X POST "https://dmbboqmtymzgfbppfyug.supabase.co/auth/v1/signup" \
+            -H "apikey: sb_publishable_XcfupcrDGSdx6EJITlgipw_suxVJ86E" -H "Content-Type: application/json" \
+            -d '{"email":"not-invited-test@example.com","password":"Correct-horse-battery-9"}')
+          echo "HTTP $code"; cat body.json; echo
+          [ "$code" -ge 400 ] || { echo "::error::Sign-up was NOT refused"; exit 1; }
