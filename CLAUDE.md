@@ -5,7 +5,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 
 ## Stack
 - React 19 + TypeScript + Vite, Tailwind CSS v4, vite-plugin-pwa, react-router
-- Supabase: Postgres, Auth (magic link), Realtime, Edge Functions, pg_cron
+- Supabase: Postgres, Auth (email + password), Realtime, Edge Functions, pg_cron
 - Hosting: Cloudflare Workers static assets via Workers Builds (free tier allows commercial use); config in wrangler.jsonc
 - Tests: Vitest + Testing Library (unit), Playwright with iPad and iPhone viewports (e2e), SQL tests for RLS
 
@@ -19,7 +19,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
 
 ## Rules that matter
-- **Auth:** email one-time code (not magic links: on iOS links open Safari, not the Home Screen app). Users join a household only via `create_household()` or `accept_invite()`.
+- **Auth:** email + password with "Confirm email" off (free-tier Supabase can't edit email templates without custom SMTP, and magic links open Safari rather than the Home Screen app on iOS). Password reset uses Supabase's default email; the app shows a new-password screen on the PASSWORD_RECOVERY event. Users join a household only via `create_household()` or `accept_invite()`.
 - **Multi-household from day one.** Every table has `household_id`, and row-level security limits users to their own household. Never write a table without RLS policies and an SQL test proving another household can't read it.
 - **Secrets stay server-side.** The browser only gets the Supabase URL and publishable key (sb_publishable_…). Google client secrets, refresh tokens and encryption keys live in Supabase secrets and Edge Functions only. Never commit `.env*` files.
 - **Time:** store UTC (`timestamptz`) and display in the household timezone (Europe/London by default). Recurrence uses iCalendar RRULE strings. Test anything near the March and October clock changes.

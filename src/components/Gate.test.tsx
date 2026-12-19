@@ -21,6 +21,12 @@ describe('Gate', () => {
     expect(screen.queryByText('the app')).not.toBeInTheDocument()
   })
 
+  it('asks for a new password after a reset link', () => {
+    render(<Providers auth={{ recovering: true }} household={{ household, me, members: [me] }}><Gate>{app}</Gate></Providers>)
+    expect(screen.getByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+    expect(screen.queryByText('the app')).not.toBeInTheDocument()
+  })
+
   it('sends a signed-in user without a household to onboarding', () => {
     render(<Providers><Gate>{app}</Gate></Providers>)
     expect(screen.getByRole('heading', { name: 'Welcome to Family Hub' })).toBeInTheDocument()

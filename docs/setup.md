@@ -20,14 +20,12 @@ The app is deployed as a Cloudflare Worker serving static files (free tier, comm
    These are read at build time, so trigger a new build after changing them.
 5. The app lives at `https://family-hub.<your-subdomain>.workers.dev`. Every push to `main` redeploys.
 
-## 3b. Supabase sign-in emails (needed for phase 1)
-The app signs in with a code typed into the app, so the emails must show the code.
-1. Supabase > Authentication > Emails (Templates).
-2. In **Magic Link** and in **Confirm signup**, replace the body with:
-   `<h2>Your Family Hub code</h2><p>Enter this code in the app: <strong>{{ .Token }}</strong></p><p>It expires in 1 hour.</p>`
-3. Subject for both: `Your Family Hub sign-in code`.
-4. Authentication > URL Configuration: Site URL `https://family-hub.g-dear.workers.dev`.
-Supabase's built-in email sends only a few emails an hour, which is fine for a family.
+## 3b. Supabase sign-in settings (needed for phase 1)
+The app uses email + password. Sign-in and sign-up send no emails.
+1. Supabase > Authentication > Sign In / Providers > Email: turn **Confirm email** OFF. Leave Email provider ON.
+2. Authentication > URL Configuration: Site URL `https://family-hub.g-dear.workers.dev`, and add the redirect URL `https://family-hub.g-dear.workers.dev/**`.
+   Needed only for "Forgot password": Supabase's default reset email opens that address in Safari, you choose a new password there, then sign in to the Home Screen app.
+3. Free-tier projects can't edit email templates without custom SMTP, which is why sign-in doesn't use emailed codes.
 
 ## 3c. GitHub secrets (needed for database changes)
 Repo > Settings > Secrets and variables > Actions:

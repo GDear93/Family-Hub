@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
 import { useHousehold } from '../../household/context'
+import { SetPasswordForm } from '../auth/SetPasswordForm'
 import { friendlyError, supabase } from '../../lib/supabase'
 import { formatInviteCode, MEMBER_COLOURS, type Member } from '../../lib/types'
 
@@ -196,6 +197,10 @@ export function FamilyPage() {
           </Card>
         </div>
       )}
+
+      <Card title="Change your password">
+        <SetPasswordForm />
+      </Card>
 
       <Button variant="secondary" onClick={() => void signOut()}>
         Sign out

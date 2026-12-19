@@ -6,6 +6,9 @@ export interface AuthState {
   configured: boolean
   loading: boolean
   session: Session | null
+  /** True after opening a password-reset link, until a new password is saved. */
+  recovering: boolean
+  clearRecovery: () => void
   signOut: () => Promise<void>
 }
 

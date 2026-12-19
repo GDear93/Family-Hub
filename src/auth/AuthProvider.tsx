@@ -6,6 +6,7 @@ import { AuthContext, type AuthState } from './context'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(Boolean(supabase))
+  const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -15,7 +16,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next)
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      if (event === 'SIGNED_OUT') setRecovering(false)
+    })
     return () => {
       active = false
       data.subscription.unsubscribe()
@@ -27,11 +32,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       configured: Boolean(supabase),
       loading,
       session,
+      recovering,
+      clearRecovery: () => setRecovering(false),
       signOut: async () => {
         await supabase?.auth.signOut()
       },
     }),
-    [loading, session],
+    [loading, session, recovering],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
