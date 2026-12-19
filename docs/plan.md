@@ -34,7 +34,9 @@ Every table has household_id and RLS.
 - [x] Phase 2 built on branch `phase-2`: lists (Shopping, To-do) and chores with repeats, today-by-person, live updates, Today screen cards
 - [x] Phase 2 live (19 Dec 2026)
 - [x] Phase 3 built on branch `phase-3`: calendar with day/week/month views, timed and all-day events, repeats (daily, weekly, fortnightly, monthly, yearly), delete one or all repeats, per-person colours, Today card
-- [ ] Phase 3 live
+- [x] Phase 3 live (19 Dec 2026)
+- [x] Phase 5 built on branch `phase-5` (before phase 4, which waits for the iCloud import): recipes with website import, servings scaling, weekly meal plan, week's ingredients merged into Shopping, Today meals card
+- [ ] Phase 5 live
 
 ## Decisions log
 - 2026-12-19: Hosting is a Cloudflare Worker with static assets (Cloudflare's recommended path), not Pages.
@@ -43,4 +45,5 @@ Every table has household_id and RLS.
 - 2026-12-19: Chores repeat via a tested RRULE subset (every day, chosen weekdays, every N days, once) worked out on household-local dates. A chore shared by two people is done once for both.
 - 2026-12-19: Supabase projects need explicit table grants for `authenticated`; local SQL tests run without default grants to catch this.
 - 2026-12-19: Calendar week view is seven columns of event cards (readable across a kitchen) rather than an hour grid. Editing a repeating event changes the whole series; single occurrences can be deleted.
+- 2026-12-19: Phase 5 done before phase 4. Recipe import runs as the `recipe-import` Edge Function (JSON-LD only; sites without it need typing in). Ingredients are stored parsed (quantity/unit/name) and merged for shopping by name and compatible unit.
 - 2026-12-19: The calendar import from iCloud waits until just before phase 4 (George's partner owns the iCloud calendar).

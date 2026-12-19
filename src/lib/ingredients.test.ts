@@ -37,6 +37,9 @@ describe('formatting and scaling', () => {
     expect(formatIngredient({ quantity: 2, unit: 'tbsp', name: 'olive oil' })).toBe('2 tbsp olive oil')
     expect(formatIngredient({ quantity: 3, unit: null, name: 'eggs' })).toBe('3 eggs')
     expect(formatIngredient({ quantity: null, unit: null, name: 'Salt' })).toBe('Salt')
+    expect(formatIngredient({ quantity: 2, unit: 'clove', name: 'garlic' })).toBe('2 cloves garlic')
+    expect(formatIngredient({ quantity: 2, unit: 'bunch', name: 'coriander' })).toBe('2 bunches coriander')
+    expect(formatIngredient({ quantity: 1, unit: 'clove', name: 'garlic' })).toBe('1 clove garlic')
   })
 
   it('scales quantities and leaves "to taste" items alone', () => {
@@ -50,8 +53,8 @@ describe('mergeIngredients', () => {
     const merged = mergeIngredients([
       { quantity: 300, unit: 'g', name: 'chicken thighs' },
       { quantity: 0.8, unit: 'kg', name: 'Chicken thigh' },
+      { quantity: 1, unit: null, name: 'onion, finely chopped' },
       { quantity: 2, unit: null, name: 'onions' },
-      { quantity: 1, unit: null, name: 'onion' },
       { quantity: null, unit: null, name: 'salt' },
       { quantity: null, unit: null, name: 'Salt' },
       { quantity: 1, unit: 'tbsp', name: 'olive oil' },

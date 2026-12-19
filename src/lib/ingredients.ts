@@ -97,7 +97,9 @@ export function formatIngredient(i: Ingredient): string {
   const q = formatQuantity(i.quantity)
   if (!i.unit) return `${q} ${i.name}`
   const tight = ['g', 'kg', 'ml', 'l', 'oz', 'lb'].includes(i.unit)
-  return `${q}${tight ? '' : ' '}${i.unit} ${i.name}`
+  const plural = !tight && !['tsp', 'tbsp'].includes(i.unit) && i.quantity > 1
+  const unit = plural ? (/(ch|sh)$/.test(i.unit) ? `${i.unit}es` : `${i.unit}s`) : i.unit
+  return `${q}${tight ? '' : ' '}${unit} ${i.name}`
 }
 
 export function scaleIngredient(i: Ingredient, factor: number): Ingredient {
@@ -135,12 +137,18 @@ function normaliseName(name: string): string {
 export function mergeIngredients(list: Ingredient[]): Ingredient[] {
   const merged = new Map<string, Ingredient>()
   for (const i of list) {
-    if (!i.name.trim()) continue
+    // Shopping needs the thing, not the prep: "onion, chopped" → "onion".
+    const name = i.name.replace(/,.*$/, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim()
+    if (!name) continue
     const base = toBase(i)
-    const key = `${normaliseName(i.name)}|${base.quantity === null ? '-' : (base.unit ?? '')}`
+    const key = `${normaliseName(name)}|${base.quantity === null ? '-' : (base.unit ?? '')}`
     const existing = merged.get(key)
-    if (!existing) merged.set(key, { quantity: base.quantity, unit: base.unit, name: i.name.trim() })
-    else if (existing.quantity !== null && base.quantity !== null) existing.quantity += base.quantity
+    if (!existing) merged.set(key, { quantity: base.quantity, unit: base.unit, name })
+    else {
+      if (existing.quantity !== null && base.quantity !== null) existing.quantity += base.quantity
+      // Prefer the fuller wording ("onions" over "onion").
+      if (name.length > existing.name.length) existing.name = name
+    }
   }
   return [...merged.values()].map((i) => (i.quantity === null ? i : { ...i, ...fromBase(i.quantity, i.unit) }))
 }
