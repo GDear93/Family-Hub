@@ -1,0 +1,32 @@
+name: Auth lock
+# Turns off open sign-ups on the hosted Supabase project and lists existing accounts.
+# Runs when this file changes, or on demand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/auth-lock.yml']
+  workflow_dispatch:
+
+env:
+  SUPABASE_PROJECT_REF: dmbboqmtymzgfbppfyug
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Disable open sign-ups
+        run: |
+          curl -sS --fail-with-body -X PATCH "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"disable_signup": true}' -o /dev/null
+      - name: Confirm setting
+        run: |
+          curl -sS --fail-with-body "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" | jq '{disable_signup, mailer_autoconfirm, external_email_enabled}'
+      - name: Existing accounts
+        run: |
+          curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d '{"query": "select u.email, u.created_at::date as created, coalesce(string_agg(h.name, '\'', '\''), '\''(no household)'\'') as households from auth.users u left join public.members m on m.user_id = u.id left join public.households h on h.id = m.household_id group by u.email, u.created_at order by u.created_at"}' | jq -r '.[] | "\(.created)  \(.email)  ->  \(.households)"'
