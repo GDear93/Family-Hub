@@ -27,6 +27,8 @@ update public.events set exdates = array['2026-12-28']::date[] where id = :'even
 select pg_temp.ok((select exdates from public.events where id = :'event_a') = array['2026-12-28']::date[], 'one occurrence can be skipped');
 select pg_temp.ok((select updated_at > created_at or updated_at = created_at from public.events where id = :'event_a'), 'updated_at is maintained');
 
+update public.events set countdown = true where id = :'event_a';
+select pg_temp.ok((select countdown from public.events where id = :'event_a'), 'member can turn on a countdown');
 select pg_temp.throws(format($q$insert into public.events (household_id, title, starts_at, ends_at) values (%L, 'Backwards', '2026-12-21 10:00+00', '2026-12-21 09:00+00')$q$, :'hh_a'), 'an event cannot end before it starts');
 select pg_temp.throws(format($q$insert into public.event_members (household_id, event_id, member_id) values (%L, %L, %L)$q$, :'hh_a', :'event_a', :'member_b'), 'cannot add another household''s member to an event');
 select pg_temp.throws(format($q$update public.events set google_event_id = 'x' where id = %L$q$, :'event_a'), 'sync columns cannot be edited from the app');

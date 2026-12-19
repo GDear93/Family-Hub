@@ -31,6 +31,18 @@ reset role;
 select pg_temp.ok((select name from public.households where id = :'hh_a') = 'Household A', 'household name is trimmed');
 select pg_temp.ok((select role::text from public.members where household_id = :'hh_a' and user_id = '00000000-0000-0000-0000-0000000000a1') = 'adult', 'creator becomes an adult member');
 
+-- --- weather location --------------------------------------------------------------
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
+update public.households set location_name = 'Leeds', latitude = 53.8, longitude = -1.55 where id = :'hh_a';
+select pg_temp.ok((select location_name from public.households where id = :'hh_a') = 'Leeds', 'adult can set the weather location');
+select pg_temp.throws(format($q$update public.households set latitude = 95, longitude = 0 where id = %L$q$, :'hh_a'), 'latitude must be valid');
+select pg_temp.throws(format($q$update public.households set latitude = null where id = %L$q$, :'hh_a'), 'latitude and longitude are set together');
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+update public.households set location_name = 'Hacked' where id = :'hh_a';
+reset role;
+select pg_temp.ok((select location_name from public.households where id = :'hh_a') = 'Leeds', 'another household cannot change the location');
+
 -- --- isolation between households -------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.ok((select count(*) from public.households) = 1, 'B1 sees only one household');

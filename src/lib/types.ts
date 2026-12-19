@@ -4,6 +4,9 @@ export interface Household {
   id: string
   name: string
   timezone: string
+  location_name?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export interface Member {
@@ -66,6 +69,7 @@ export interface CalendarEvent {
   rrule: string | null
   exdates: string[]
   member_ids: string[]
+  countdown?: boolean
 }
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner'

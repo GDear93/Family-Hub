@@ -1,3 +1,4 @@
+import { WeatherLocation } from './WeatherLocation'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
@@ -200,6 +201,12 @@ export function FamilyPage() {
       )}
 
       <AppAccess />
+
+      {isAdult && (
+        <Card title="Weather">
+          <WeatherLocation household={household} onSaved={() => void refresh()} />
+        </Card>
+      )}
 
       <Card title="Change your password">
         <SetPasswordForm />
