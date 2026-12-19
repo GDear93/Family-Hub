@@ -48,5 +48,22 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Push migrations
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+      - name: Invite-only sign-up (hook on, verified, then sign-up behind it)
+        # Sign-up is only re-opened after Supabase confirms the invite check is active.
+        # If anything fails, sign-up stays off (fail-safe).
+        run: |
+          API="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth"
+          AUTH="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
+          curl -sS --fail-with-body -X PATCH "$API" -H "$AUTH" -H "Content-Type: application/json" \
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/public/hook_before_user_created"}' -o /dev/null
+          state=$(curl -sS --fail-with-body "$API" -H "$AUTH")
+          echo "$state" | jq '{hook_before_user_created_enabled, hook_before_user_created_uri}'
+          if [ "$(echo "$state" | jq -r .hook_before_user_created_enabled)" != "true" ] || \
+             [ "$(echo "$state" | jq -r .hook_before_user_created_uri)" != "pg-functions://postgres/public/hook_before_user_created" ]; then
+            echo "::error::Invite check not active; leaving sign-up switched off."
+            exit 1
+          fi
+          curl -sS --fail-with-body -X PATCH "$API" -H "$AUTH" -H "Content-Type: application/json" -d '{"disable_signup": false}' -o /dev/null
+          curl -sS --fail-with-body "$API" -H "$AUTH" | jq '{disable_signup, hook_before_user_created_enabled}'
       - name: Deploy Edge Functions
         run: supabase functions deploy recipe-import --remote="$SUPABASE_PROJECT_REF" --use-api --yes

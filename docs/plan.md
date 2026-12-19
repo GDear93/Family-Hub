@@ -3,6 +3,7 @@
 The full plan, with reasoning and sources: https://claude.ai/artifact/1SSrFmsv5V94tJ4LPK1Wt5
 
 ## Decisions
+- 2026-12-19: No longer aiming for commercial use: for the family and a few friends' families, free. Sign-up is invite-only, managed by George.
 - PWA (no Mac available). A native or App Store build is optional later (phase 8), via Capacitor and a cloud macOS build.
 - The shared family calendar moves from iCloud to one shared Google calendar called "Family". iPhones show it natively in Apple Calendar.
 - Family-only for now, but multi-household from day one (household_id + RLS) to keep the commercial option open.
@@ -40,11 +41,15 @@ Every table has household_id and RLS.
 - [x] Recipe bank search (branch `recipe-search`): tags/themes, search by name/ingredient/tag/notes, tag filters, one-tap "Add ingredients to Shopping" on any recipe (scaled to chosen servings)
 - [x] Recipe bank search live (19 Dec 2026)
 - [x] Discover tab (branch `discover`): browse TheMealDB by main ingredient, dish name, category or "Surprise me", save into the recipe bank
-- [ ] Discover live
+- [x] Discover live (19 Dec 2026)
+- [x] Open sign-up switched off (19 Dec 2026); only George and his partner had accounts
+- [x] Invite-only sign-up built (branch `invite-only`)
+- [ ] Invite-only sign-up live
 - Before any public release: TheMealDB needs a supporter key (one-off, about £10); the shared test key "1" is for personal use.
 - Later option discussed: "Find on BBC Good Food" search shortcut. Bulk-copying recipe sites ruled out (copyright/terms).
 
-## Decisions log
+## Decisions
+- 2026-12-19: No longer aiming for commercial use: for the family and a few friends' families, free. Sign-up is invite-only, managed by George. log
 - 2026-12-19: Hosting is a Cloudflare Worker with static assets (Cloudflare's recommended path), not Pages.
 - 2026-12-19: Sign-in uses email + password. Emailed codes need editable templates, which free-tier Supabase blocks without custom SMTP; magic links open Safari, not the Home Screen app.
 - 2026-12-19: Adults join through one-use, 7-day invite codes; children are members without a login.
