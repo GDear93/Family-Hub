@@ -26,7 +26,7 @@ jobs:
         run: scripts/test-db.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 
   deploy:
-    name: Apply migrations to Supabase
+    name: Apply migrations and deploy functions to Supabase
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -48,3 +48,5 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Push migrations
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+      - name: Deploy Edge Functions
+        run: supabase functions deploy recipe-import --project-ref "$SUPABASE_PROJECT_REF" --use-api
