@@ -1,0 +1,50 @@
+name: Database
+
+on:
+  pull_request:
+    paths: ['supabase/**', 'scripts/test-db.sh', '.github/workflows/db.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', 'scripts/test-db.sh', '.github/workflows/db.yml']
+  workflow_dispatch:
+
+env:
+  SUPABASE_PROJECT_REF: dmbboqmtymzgfbppfyug
+
+jobs:
+  test:
+    name: Migrations and RLS tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase database
+        run: supabase db start
+      - name: Run RLS tests
+        run: scripts/test-db.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+
+  deploy:
+    name: Apply migrations to Supabase
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check secrets are set
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Add SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD under Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+      - name: Link project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Push migrations
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
