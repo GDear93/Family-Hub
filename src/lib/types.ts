@@ -70,6 +70,7 @@ export interface CalendarEvent {
   exdates: string[]
   member_ids: string[]
   countdown?: boolean
+  reminder_minutes?: number | null
 }
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner'

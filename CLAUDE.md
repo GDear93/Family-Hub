@@ -28,6 +28,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - **Time:** store UTC (`timestamptz`) and display in the household timezone (Europe/London by default). Recurrence uses iCalendar RRULE strings. Test anything near the March and October clock changes.
 - **UK conventions:** British English, 24-hour clock, DD Month dates, metric units in recipes, week starts Monday.
 - **iPad first:** touch targets at least 44px, landscape side rail; iPhone gets the bottom tab bar. The `night:` Tailwind variant gives the dark theme for the wall display.
+- **Notifications:** web push via the `notify` Edge Function (`config`, `test`, `run`). pg_cron calls `run` every minute with a cron secret from Vault (`supabase/cron/notify.sql`, applied by the Database workflow, which also creates the VAPID keys once and rotates the cron secret). Scheduling logic lives in `supabase/functions/_shared/reminders.ts`; recurrence, zoned time and event expansion are shared with the app from `_shared/` so both use identical rules. Subscriptions are private to their owner (not even other adults in the household see them).
 - **Free tiers only.** Don't add any service or dependency that needs payment.
 
 ## Layout

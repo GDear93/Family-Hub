@@ -46,7 +46,11 @@ Every table has household_id and RLS.
 - [x] Invite-only sign-up built (branch `invite-only`)
 - [x] Invite-only sign-up live (19 Dec 2026); verified an uninvited sign-up gets 403
 - [x] Nightly backup with restore test and keep-alive (branch `backups`), see docs/restore.md
-- [ ] Backups live
+- [x] Backups live (19 Dec 2026); first run restored all 13 app tables
+- [x] Custom lists, weather (Open-Meteo), countdowns, quick delete on list items: live (19 Dec 2026)
+- [x] Phone reminders built (branch `reminders`): web push, morning summary, evening chores, per-event reminders
+- [ ] Phone reminders tested on George's and his partner's iPhones
+- [ ] Recipe card import (paste text / photo OCR in the app); George will photograph cards for Claude to transcribe meanwhile
 - Before any public release: TheMealDB needs a supporter key (one-off, about £10); the shared test key "1" is for personal use.
 - Later option discussed: "Find on BBC Good Food" search shortcut. Bulk-copying recipe sites ruled out (copyright/terms).
 
@@ -60,3 +64,5 @@ Every table has household_id and RLS.
 - 2026-12-19: Calendar week view is seven columns of event cards (readable across a kitchen) rather than an hour grid. Editing a repeating event changes the whole series; single occurrences can be deleted.
 - 2026-12-19: Phase 5 done before phase 4. Recipe import runs as the `recipe-import` Edge Function (JSON-LD only; sites without it need typing in). Ingredients are stored parsed (quantity/unit/name) and merged for shopping by name and compatible unit.
 - 2026-12-19: The calendar import from iCloud waits until just before phase 4 (George's partner owns the iCloud calendar).
+- 2026-12-19: Phone reminders use web push from the `notify` Edge Function, called every minute by pg_cron. Nothing is sent twice (a send log is claimed before sending). iPhones only get push from the Home Screen app on iOS 16.4+; delivery can lag a minute or two, so not for anything critical.
+- 2026-12-19: Gousto share links point at their weekly menu, not a recipe page, so they can't be imported; use screenshots or photos instead.

@@ -1,4 +1,5 @@
 import { WeatherLocation } from './WeatherLocation'
+import { DeviceNotifications, NotificationSettings } from './Notifications'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
@@ -161,6 +162,7 @@ function InviteAdult({ householdId }: { householdId: string }) {
 export function FamilyPage() {
   const { configured, session, signOut } = useAuth()
   const { household, me, members, refresh, error } = useHousehold()
+  const [notifyKey, setNotifyKey] = useState(0)
 
   if (!configured || !household || !me) {
     return (
@@ -201,6 +203,13 @@ export function FamilyPage() {
       )}
 
       <AppAccess />
+
+      <Card title="Notifications">
+        <div className="space-y-6">
+          <DeviceNotifications householdId={household.id} onChanged={() => setNotifyKey((k) => k + 1)} />
+          <NotificationSettings memberId={me.id} reloadKey={notifyKey} />
+        </div>
+      </Card>
 
       {isAdult && (
         <Card title="Weather">

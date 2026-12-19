@@ -65,5 +65,39 @@ jobs:
           fi
           curl -sS --fail-with-body -X PATCH "$API" -H "$AUTH" -H "Content-Type: application/json" -d '{"disable_signup": false}' -o /dev/null
           curl -sS --fail-with-body "$API" -H "$AUTH" | jq '{disable_signup, hook_before_user_created_enabled}'
+      - name: Phone reminder secrets (created on the server, never printed)
+        # VAPID keys are made once and kept. The cron secret is rotated on every deploy and
+        # given to both the notify function and the database's vault for pg_cron.
+        run: |
+          if ! supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" | grep -qw VAPID_PRIVATE_KEY; then
+            keys=$(npx --yes web-push@3.6.7 generate-vapid-keys --json)
+            priv=$(echo "$keys" | jq -r .privateKey)
+            echo "::add-mask::$priv"
+            pub=$(echo "$keys" | jq -r .publicKey)
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" VAPID_PUBLIC_KEY="$pub" VAPID_PRIVATE_KEY="$priv" VAPID_SUBJECT="https://family-hub.g-dear.workers.dev" >/dev/null
+            echo "Created VAPID keys."
+          fi
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" CRON_SECRET="$secret" >/dev/null
+          echo "CRON_SECRET=$secret" >> "$GITHUB_ENV"
       - name: Deploy Edge Functions
-        run: supabase functions deploy recipe-import --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+        run: |
+          supabase functions deploy recipe-import --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+          # notify checks its own credentials (cron secret or the user's session), so the
+          # gateway's JWT check is off: pg_cron has no user token.
+          supabase functions deploy notify --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Schedule phone reminders (pg_cron, every minute)
+        run: |
+          sql=$(sed -e "s/__CRON_SECRET__/$CRON_SECRET/g" -e "s/__REF__/$SUPABASE_PROJECT_REF/g" supabase/cron/notify.sql)
+          curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg q "$sql" '{query: $q}')" | jq -c .
+      - name: Check the notify function answers
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/notify" -H 'Content-Type: application/json' -d '{"action":"config"}')
+          echo "notify config: HTTP $code"
+          [ "$code" = 200 ]
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/notify" -H 'Content-Type: application/json' -d '{"action":"run"}')
+          echo "notify run without secret: HTTP $code (expect 403)"
+          [ "$code" = 403 ]

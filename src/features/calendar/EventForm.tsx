@@ -14,6 +14,23 @@ function roundedNextHour(now: Date, tz: string): string {
 const chip = (on: boolean) =>
   `min-h-11 rounded-full px-4 text-base font-medium ${on ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`
 
+const REMINDERS: [string, string][] = [
+  ['', 'None'],
+  ['0', 'When it starts'],
+  ['5', '5 minutes before'],
+  ['10', '10 minutes before'],
+  ['15', '15 minutes before'],
+  ['30', '30 minutes before'],
+  ['60', '1 hour before'],
+  ['120', '2 hours before'],
+  ['1440', '1 day before'],
+]
+const ALL_DAY_REMINDERS: [string, string][] = [
+  ['', 'None'],
+  ['0', 'On the day (08:00)'],
+  ['1440', 'The day before (18:00)'],
+]
+
 /** Add or edit an event. Editing a repeating event changes every repeat. */
 export function EventForm({ householdId, members, tz, defaultDate, event, occurrenceDate, onDone }: {
   householdId: string
@@ -31,6 +48,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
   const [title, setTitle] = useState(event?.title ?? '')
   const [allDay, setAllDay] = useState(event?.all_day ?? false)
   const [countdown, setCountdown] = useState(event?.countdown ?? false)
+  const [reminder, setReminder] = useState<string>(event?.reminder_minutes != null ? String(event.reminder_minutes) : '')
   const [date, setDate] = useState(start ? dateIn(start, tz) : defaultDate)
   const [startTime, setStartTime] = useState(initialStartTime)
   const [endTime, setEndTime] = useState(end && !event?.all_day ? timeIn(end, tz) : `${String((Number(initialStartTime.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00`)
@@ -64,6 +82,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
       location: location.trim() || null,
       notes: notes.trim() || null,
       countdown,
+      reminder_minutes: reminder === '' ? null : Number(reminder),
     }
     try {
       let id = event?.id
@@ -110,7 +129,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
       <TextField id="event-title" label="What" placeholder="e.g. Swimming lesson" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required autoFocus />
 
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="h-6 w-6" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
+        <input type="checkbox" className="h-6 w-6" checked={allDay} onChange={(e) => { setAllDay(e.target.checked); if (e.target.checked && !['', '0', '1440'].includes(reminder)) setReminder('0') }} />
         <span className="text-base">All day</span>
       </label>
       <label className="flex min-h-11 items-center gap-3">
@@ -158,6 +177,20 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
           ))}
         </select>
         {event?.rrule && <p className="mt-1 text-sm text-slate-500">Changes here apply to every repeat.</p>}
+      </div>
+
+      <div>
+        <label htmlFor="event-reminder" className="block text-sm font-medium text-slate-700 night:text-slate-300">
+          Phone reminder
+        </label>
+        <select id="event-reminder" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base night:border-slate-700 night:bg-slate-900" value={reminder} onChange={(e) => setReminder(e.target.value)}>
+          {(allDay ? ALL_DAY_REMINDERS : REMINDERS).map(([v, label]) => (
+            <option key={v} value={v}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {reminder !== '' && <p className="mt-1 text-sm text-slate-500">Goes to the people on this event (everyone if nobody is picked) who have notifications on.</p>}
       </div>
 
       <TextField id="event-location" label="Where (optional)" value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)} />
