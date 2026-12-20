@@ -12,7 +12,7 @@ export function useEvents(householdId: string | null | undefined) {
       if (!supabase || !householdId) return []
       const res = await supabase
         .from('events')
-        .select('id, title, notes, location, all_day, starts_at, ends_at, rrule, exdates, countdown, reminder_minutes, event_members(member_id)')
+        .select('id, title, notes, location, all_day, starts_at, ends_at, rrule, exdates, countdown, reminder_minutes, read_only, event_members(member_id)')
         .eq('household_id', householdId)
         .order('starts_at')
       type Row = Omit<CalendarEvent, 'member_ids'> & { event_members: { member_id: string }[] }

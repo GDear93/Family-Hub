@@ -29,6 +29,23 @@ select cron.schedule(
   $job$
 );
 
+-- Every 2 minutes: two-way sync with Google Calendar for connected households.
+select cron.schedule(
+  'family-hub-google-sync',
+  '*/2 * * * *',
+  $job$
+  select net.http_post(
+    url := 'https://__REF__.supabase.co/functions/v1/google-calendar',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_cron_secret')
+    ),
+    body := '{"action": "run"}'::jsonb,
+    timeout_milliseconds := 60000
+  )
+  $job$
+);
+
 -- Daily: keep the cron history small.
 select cron.schedule(
   'family-hub-cron-history-cleanup',

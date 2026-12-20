@@ -65,7 +65,7 @@ jobs:
           fi
           curl -sS --fail-with-body -X PATCH "$API" -H "$AUTH" -H "Content-Type: application/json" -d '{"disable_signup": false}' -o /dev/null
           curl -sS --fail-with-body "$API" -H "$AUTH" | jq '{disable_signup, hook_before_user_created_enabled}'
-      - name: Phone reminder secrets (created on the server, never printed)
+      - name: Server secrets (created on the server, never printed)
         # VAPID keys are made once and kept. The cron secret is rotated on every deploy and
         # given to both the notify function and the database's vault for pg_cron.
         run: |
@@ -77,6 +77,14 @@ jobs:
             supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" VAPID_PUBLIC_KEY="$pub" VAPID_PRIVATE_KEY="$priv" VAPID_SUBJECT="https://family-hub.g-dear.workers.dev" >/dev/null
             echo "Created VAPID keys."
           fi
+          # Key that encrypts stored Google refresh tokens. Made once and never rotated:
+          # a new key would make stored tokens unreadable (everyone would need to reconnect).
+          if ! supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" | grep -qw GOOGLE_TOKEN_KEY; then
+            key=$(openssl rand -base64 32)
+            echo "::add-mask::$key"
+            supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" GOOGLE_TOKEN_KEY="$key" >/dev/null
+            echo "Created GOOGLE_TOKEN_KEY."
+          fi
           secret=$(openssl rand -hex 32)
           echo "::add-mask::$secret"
           supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" CRON_SECRET="$secret" >/dev/null
@@ -87,7 +95,10 @@ jobs:
           # notify checks its own credentials (cron secret or the user's session), so the
           # gateway's JWT check is off: pg_cron has no user token.
           supabase functions deploy notify --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --use-api --yes
-      - name: Schedule phone reminders (pg_cron, every minute)
+          # google-calendar is also Google's sign-in redirect (no Supabase token there) and is
+          # called by pg_cron; it checks a user session, the cron secret or a one-use state itself.
+          supabase functions deploy google-calendar --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Schedule reminders and Google sync (pg_cron)
         run: |
           sql=$(sed -e "s/__CRON_SECRET__/$CRON_SECRET/g" -e "s/__REF__/$SUPABASE_PROJECT_REF/g" supabase/cron/notify.sql)
           curl -sS --fail-with-body -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
@@ -100,4 +111,7 @@ jobs:
           [ "$code" = 200 ]
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/notify" -H 'Content-Type: application/json' -d '{"action":"run"}')
           echo "notify run without secret: HTTP $code (expect 403)"
+          [ "$code" = 403 ]
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/google-calendar" -H 'Content-Type: application/json' -d '{"action":"run"}')
+          echo "google-calendar run without secret: HTTP $code (expect 403)"
           [ "$code" = 403 ]

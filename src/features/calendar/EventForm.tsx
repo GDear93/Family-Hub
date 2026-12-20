@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Button, ErrorText, MemberDot, TextField } from '../../components/ui'
 import { addDays, dayNumber } from '../../lib/recurrence'
-import { choiceFor, REPEAT_LABELS, rruleFor, type RepeatChoice } from './repeat'
+import { nudgeGoogleSync } from '../../lib/googleSync'
+import { choiceFor, customLabel, REPEAT_LABELS, rruleFor, type RepeatChoice } from './repeat'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { CalendarEvent, Member } from '../../lib/types'
 import { dateIn, timeIn, zonedToUtc } from '../../lib/zoned'
@@ -54,7 +55,9 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
   const [endTime, setEndTime] = useState(end && !event?.all_day ? timeIn(end, tz) : `${String((Number(initialStartTime.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00`)
   const [endDate, setEndDate] = useState(end && start ? (event?.all_day ? addDays(dateIn(end, tz), -1) : dateIn(end, tz)) : defaultDate)
   const [who, setWho] = useState<string[]>(event?.member_ids ?? [])
-  const [repeat, setRepeat] = useState<RepeatChoice>(choiceFor(event?.rrule ?? null))
+  const initialDate = start ? dateIn(start, tz) : defaultDate
+  const initialChoice = choiceFor(event?.rrule ?? null, initialDate)
+  const [repeat, setRepeat] = useState<RepeatChoice>(initialChoice)
   const [location, setLocation] = useState(event?.location ?? '')
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [busy, setBusy] = useState(false)
@@ -78,7 +81,8 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
       all_day: allDay,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
-      rrule: rruleFor(repeat, date),
+      // A custom rule (made in Google Calendar) is kept exactly as it is.
+      rrule: repeat === 'custom' ? (event?.rrule ?? null) : rruleFor(repeat, date),
       location: location.trim() || null,
       notes: notes.trim() || null,
       countdown,
@@ -100,6 +104,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
         const { error } = await supabase.from('event_members').insert(who.map((member_id) => ({ household_id: householdId, event_id: id, member_id })))
         if (error) throw error
       }
+      nudgeGoogleSync(householdId)
       onDone()
     } catch (err) {
       setError(friendlyError(err))
@@ -121,11 +126,19 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
         : await supabase.from('events').delete().eq('id', event.id)
     setBusy(false)
     if (error) setError(friendlyError(error))
-    else onDone()
+    else {
+      nudgeGoogleSync(householdId)
+      onDone()
+    }
   }
 
   return (
     <form onSubmit={save} className="space-y-5">
+      {event?.read_only && (
+        <p className="rounded-control bg-amber-50 p-3 text-amber-900 night:bg-amber-950 night:text-amber-200">
+          This event repeats in a way only Google Calendar can show, so Family Hub shows its first date only. Change it in Google Calendar or the iPhone Calendar app. You can still set its phone reminder or countdown here.
+        </p>
+      )}
       <TextField id="event-title" label="What" placeholder="e.g. Swimming lesson" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required autoFocus />
 
       <label className="flex min-h-11 items-center gap-3">
@@ -170,9 +183,9 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
           Repeat
         </label>
         <select id="event-repeat" className="mt-1 min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatChoice)}>
-          {(Object.keys(REPEAT_LABELS) as RepeatChoice[]).map((c) => (
+          {(Object.keys(REPEAT_LABELS) as RepeatChoice[]).filter((c) => c !== 'custom' || initialChoice === 'custom').map((c) => (
             <option key={c} value={c}>
-              {REPEAT_LABELS[c]}
+              {c === 'custom' && event?.rrule ? customLabel(event.rrule, initialDate) : REPEAT_LABELS[c]}
             </option>
           ))}
         </select>

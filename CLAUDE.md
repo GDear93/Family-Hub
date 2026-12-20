@@ -16,6 +16,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - `npm run typecheck` / `npm run lint` / `npm run build`
 - `npx supabase start` runs the local backend (needs Docker); `npx supabase db reset` reapplies migrations
 - `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase)
+- `scripts/google-sync-test/run.sh` runs the Google sync end-to-end test (needs Deno and PostgreSQL 16)
 - `scripts/test-db-local.sh` runs them without Docker on plain Postgres, in strict mode (no default grants, like the hosted project) and lenient mode (broad default grants, like local Supabase). Both must pass
 - Backups: `Backup` workflow nightly (dump, restore test, 30-day artifacts); restore steps in `docs/restore.md`
 - Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
@@ -29,6 +30,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - **UK conventions:** British English, 24-hour clock, DD Month dates, metric units in recipes, week starts Monday.
 - **iPad first:** touch targets at least 44px, landscape side rail; iPhone gets the bottom tab bar. The `night:` Tailwind variant gives the dark theme for the wall display.
 - **Notifications:** web push via the `notify` Edge Function (`config`, `test`, `run`). pg_cron calls `run` every minute with a cron secret from Vault (`supabase/cron/notify.sql`, applied by the Database workflow, which also creates the VAPID keys once and rotates the cron secret). Scheduling logic lives in `supabase/functions/_shared/reminders.ts`; recurrence, zoned time and event expansion are shared with the app from `_shared/` so both use identical rules. Subscriptions are private to their owner (not even other adults in the household see them).
+- **Google Calendar sync:** the `google-calendar` Edge Function syncs each household with one Google calendar (OAuth redirect, `start`/`calendars`/`choose`/`sync`, and `run` from pg_cron every 2 minutes). Push first (tombstones in `private.google_deletions`, then events with `sync_state = 'dirty'`), then pull with Google's sync token; newest change wins. The function writes with `app.google_sync = 'on'` so triggers don't mark its writes dirty. Refresh tokens are AES-GCM encrypted with `GOOGLE_TOKEN_KEY` (created once by the Database workflow; never rotate it). Repeats Google can express but we can't are stored `read_only` (first date only). Mapping in `supabase/functions/_shared/google.ts`; end-to-end test: `DENO=… scripts/google-sync-test/run.sh` (Postgres + fake Google). George's Google Cloud setup guide: https://claude.ai/artifact/MFkCjJZfANb1LhLJqHZxuJ
 - **Free tiers only.** Don't add any service or dependency that needs payment.
 
 ## Layout

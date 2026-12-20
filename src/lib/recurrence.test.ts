@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, describeRepeat, occursOn, parseRRule, toRRule, weekdayIndex } from './recurrence'
+import { addDays, describeRepeat, occursOn, parseRRule, toRRule, weekdayIndex, normaliseRRule } from './recurrence'
 
 describe('date helpers', () => {
   it('knows weekdays (Monday = 0)', () => {
@@ -94,5 +94,29 @@ describe('describeRepeat', () => {
     expect(describeRepeat('FREQ=MONTHLY', '2026-12-21')).toBe('Every month on the 21st')
     expect(describeRepeat('FREQ=MONTHLY', '2026-12-12')).toBe('Every month on the 12th')
     expect(describeRepeat('FREQ=YEARLY', '2023-11-12')).toBe('Every year on 12 November')
+  })
+})
+
+describe('UNTIL and outside rules', () => {
+  it('stops after UNTIL', () => {
+    expect(occursOn('FREQ=DAILY;UNTIL=20261222', '2026-12-20', '2026-12-22')).toBe(true)
+    expect(occursOn('FREQ=DAILY;UNTIL=20261222T235959Z', '2026-12-20', '2026-12-23')).toBe(false)
+    expect(toRRule(parseRRule('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270301'))).toBe('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270301')
+    expect(describeRepeat('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270301', '2026-12-21')).toBe('Mon and Wed, until 1 March 2027')
+  })
+
+  it.each([
+    ['RRULE:FREQ=WEEKLY;BYDAY=TU', '2026-12-22', 'FREQ=WEEKLY;BYDAY=TU'],
+    ['FREQ=WEEKLY;WKST=SU;BYDAY=MO,FR', '2026-12-21', 'FREQ=WEEKLY;BYDAY=MO,FR'],
+    ['FREQ=WEEKLY', '2026-12-23', 'FREQ=WEEKLY;BYDAY=WE'],
+    ['FREQ=DAILY;COUNT=3', '2026-12-20', 'FREQ=DAILY;UNTIL=20261222'],
+    ['FREQ=WEEKLY;BYDAY=MO,WE;COUNT=3', '2026-12-21', 'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261228'],
+    ['FREQ=MONTHLY;BYMONTHDAY=15', '2026-12-15', 'FREQ=MONTHLY'],
+    ['FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=12', '2023-11-12', 'FREQ=YEARLY'],
+    ['FREQ=MONTHLY;BYDAY=2TU', '2026-12-08', null],
+    ['FREQ=HOURLY', '2026-12-08', null],
+    ['FREQ=MONTHLY;BYMONTHDAY=1,15', '2026-12-01', null],
+  ])('normalises %s', (rule, start, want) => {
+    expect(normaliseRRule(rule, start)).toBe(want)
   })
 })
