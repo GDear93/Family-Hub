@@ -61,6 +61,9 @@ export function TodayPage() {
   const countdowns = upcomingCountdowns(events.data, today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
+  const todoLists = lists.data.lists
+    .filter((l) => l.kind === 'todo')
+    .map((l) => ({ list: l, items: lists.data.items.filter((i) => i.list_id === l.id && !i.done) }))
   // Display mode keeps the screen awake: meant for the kitchen iPad.
   const [displayMode, setDisplayMode] = useState(false)
   const wake = useWakeLock(displayMode)
@@ -156,7 +159,35 @@ export function TodayPage() {
             <Empty>Sign in to see chores.</Empty>
           )}
         </Card>
-        <Card title="Shopping" to="/lists" icon="shopping">
+        {todoLists.map(({ list, items }) => (
+          <Card key={list.id} title={list.name} to={`/lists?list=${list.id}`} icon="lists">
+            {items.length === 0 ? (
+              <Empty>Nothing to do.</Empty>
+            ) : (
+              <>
+                <ul className="space-y-1.5">
+                  {items.slice(0, 6).map((i) => {
+                    const who = members.find((m) => m.id === i.assignee_id)
+                    return (
+                      <li key={i.id} className="flex items-center gap-2.5">
+                        <span className="h-4 w-4 shrink-0 rounded-full border-2 border-slate-300 night:border-slate-600" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-slate-800 night:text-slate-100">{i.text}</span>
+                        {who && (
+                          <span className="flex shrink-0 items-center gap-1 text-sm text-slate-500">
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: who.colour }} aria-hidden="true" />
+                            {who.display_name}
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+                {items.length > 6 && <p className="mt-2 text-sm text-slate-500">and {items.length - 6} more</p>}
+              </>
+            )}
+          </Card>
+        ))}
+        <Card title="Shopping" to={shopping ? `/lists?list=${shopping.id}` : '/lists'} icon="shopping">
           {shoppingItems.length === 0 ? (
             <Empty>Nothing on the shopping list.</Empty>
           ) : (
