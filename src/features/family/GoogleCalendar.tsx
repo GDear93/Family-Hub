@@ -18,7 +18,18 @@ export function GoogleCalendar({ householdId, isAdult }: { householdId: string; 
   const [picked, setPicked] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Errors from Google's sign-in come back as ?google_error=… on the Family page.
+  const [error, setError] = useState<string | null>(() => new URLSearchParams(window.location.search).get('google_error'))
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('google_error') || params.has('google')) {
+      params.delete('google_error')
+      params.delete('google')
+      const q = params.toString()
+      window.history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}`)
+    }
+  }, [])
 
   const load = useCallback(() => {
     googleStatus(householdId)
