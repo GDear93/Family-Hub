@@ -50,6 +50,9 @@ Every table has household_id and RLS.
 - [x] Custom lists, weather (Open-Meteo), countdowns, quick delete on list items: live (19 Dec 2026)
 - [x] Phone reminders built (branch `reminders`): web push, morning summary, evening chores, per-event reminders
 - [ ] Phone reminders tested on George's and his partner's iPhones
+- [x] iCloud calendar copied into the family Google calendar (20 Dec 2026)
+- [x] Phase 4 Google two-way sync built (branch `google-sync`); waiting on George's Google Cloud setup (client ID/secret in Supabase secrets)
+- [ ] Phase 4 live and tested on both iPhones
 - [ ] Recipe card import (paste text / photo OCR in the app); George will photograph cards for Claude to transcribe meanwhile
 - Before any public release: TheMealDB needs a supporter key (one-off, about £10); the shared test key "1" is for personal use.
 - Later option discussed: "Find on BBC Good Food" search shortcut. Bulk-copying recipe sites ruled out (copyright/terms).
@@ -66,3 +69,4 @@ Every table has household_id and RLS.
 - 2026-12-19: The calendar import from iCloud waits until just before phase 4 (George's partner owns the iCloud calendar).
 - 2026-12-19: Phone reminders use web push from the `notify` Edge Function, called every minute by pg_cron. Nothing is sent twice (a send log is claimed before sending). iPhones only get push from the Home Screen app on iOS 16.4+; delivery can lag a minute or two, so not for anything critical.
 - 2026-12-19: Gousto share links point at their weekly menu, not a recipe page, so they can't be imported; use screenshots or photos instead.
+- 2026-12-20: Google sync covers one calendar per household ("Family"); personal calendars (full or busy-only) may come later. Every 2 minutes plus a nudge after each edit; newest change wins. Who's on an event rides along in Google's private extended properties. Moved single occurrences become their own events; repeats beyond our rule set (e.g. 2nd Tuesday) are read-only in Family Hub. Disconnecting removes Google-sourced events from Family Hub only. The Google OAuth app is published unverified ("In production") so tokens don't expire after 7 days.

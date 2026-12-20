@@ -1,5 +1,6 @@
 import { WeatherLocation } from './WeatherLocation'
 import { Appearance } from './Appearance'
+import { GoogleCalendar } from './GoogleCalendar'
 import { DeviceNotifications, NotificationSettings } from './Notifications'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
@@ -201,6 +202,10 @@ export function FamilyPage() {
       )}
 
       <AppAccess />
+
+      <Card title="Google Calendar">
+        <GoogleCalendar householdId={household.id} isAdult={isAdult} />
+      </Card>
 
       <Card title="Appearance">
         <Appearance />

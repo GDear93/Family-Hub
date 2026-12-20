@@ -71,6 +71,8 @@ export interface CalendarEvent {
   member_ids: string[]
   countdown?: boolean
   reminder_minutes?: number | null
+  /** Repeats in a way only Google Calendar can edit. */
+  read_only?: boolean
 }
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner'
