@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       // Push notification handlers (phone reminders).
-      workbox: { importScripts: ['push-sw.js'] },
+      workbox: { importScripts: ['push-sw.js'], navigateFallbackDenylist: [/^\/privacy\.html$/] },
       manifest: {
         name: 'Family Hub',
         short_name: 'Family Hub',
