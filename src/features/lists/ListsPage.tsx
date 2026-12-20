@@ -78,7 +78,8 @@ function ItemRow({ item, list, members, onToggle, onSave, onDelete }: {
 export function ListsPage() {
   const { household, members } = useHousehold()
   const { data, setData, error: loadError, refresh } = useLists(household?.id)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // ?list=<id> (from the Today screen) opens that list.
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('list'))
   const [newText, setNewText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [undo, setUndo] = useState<ListItem | null>(null)
