@@ -332,17 +332,29 @@ function page(title: string, message: string, status = 400) {
   )
 }
 
+/** Sends the browser back to Family Hub, with a message if something went wrong. (Supabase serves
+ *  function HTML as plain text, so errors are shown by the app rather than on a page here.) */
+function backToApp(error?: string): Response {
+  const to = new URL(`${APP_URL}/family`)
+  if (error) to.searchParams.set('google_error', error)
+  else to.searchParams.set('google', 'connected')
+  return new Response(null, { status: 302, headers: { Location: to.toString() } })
+}
+
 async function callback(url: URL): Promise<Response> {
   const state = url.searchParams.get('state') ?? ''
   const code = url.searchParams.get('code')
   const [st] = await sql`delete from private.google_oauth_states where state = ${state} and created_at > now() - interval '15 minutes' returning household_id, user_id`
-  if (!st) return page('Link expired', 'That sign-in link has expired or was already used. Go back to Family Hub and tap Connect again.')
-  if (!code) return page('Not connected', 'Google sign-in was cancelled, so nothing was connected.')
+  if (!st) return backToApp('That Google sign-in link had expired or was already used. Tap Connect again.')
+  if (!code) return backToApp(`Google sign-in was cancelled (${url.searchParams.get('error') ?? 'no code'}), so nothing was connected.`)
   const [adult] = await sql`select 1 from public.members where household_id = ${st.household_id} and user_id = ${st.user_id} and role = 'adult'`
-  if (!adult) return page('Not allowed', 'Only adults in the household can connect Google Calendar.', 403)
+  if (!adult) return backToApp('Only adults in the household can connect Google Calendar.')
 
   const { ok, body } = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI })
-  if (!ok || !body.refresh_token) return page('Not connected', `Google didn't give Family Hub lasting access (${body.error ?? 'no refresh token'}). Please try again.`)
+  if (!ok || !body.refresh_token) {
+    console.error('token exchange failed', body.error, body.error_description)
+    return backToApp(`Google didn't give Family Hub access (${body.error ?? 'no refresh token'}${body.error_description ? `: ${body.error_description}` : ''}). Check the Google keys in Supabase, then try again.`)
+  }
   let email: string | null = null
   try {
     email = JSON.parse(atob(body.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email ?? null
@@ -364,7 +376,7 @@ async function callback(url: URL): Promise<Response> {
       calendar_name = case when calendar_links.google_email is not distinct from excluded.google_email then calendar_links.calendar_name end,
       sync_token = case when calendar_links.google_email is not distinct from excluded.google_email then calendar_links.sync_token end,
       google_email = excluded.google_email`
-  return new Response(null, { status: 302, headers: { Location: `${APP_URL}/family?google=connected` } })
+  return backToApp()
 }
 
 async function handle(req: Request): Promise<Response> {

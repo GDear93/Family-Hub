@@ -11,6 +11,14 @@ describe('GoogleCalendar', () => {
     fake.invoke.mockReset()
   })
 
+  it('shows an error passed back from Google sign-in', async () => {
+    fake.rpc.mockResolvedValue({ data: [], error: null })
+    window.history.pushState(null, '', '/family?google_error=Something%20failed')
+    render(<GoogleCalendar householdId="h1" isAdult />)
+    expect(await screen.findByText('Something failed')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+  })
+
   it('offers adults the connect button', async () => {
     fake.rpc.mockResolvedValue({ data: [], error: null })
     render(<GoogleCalendar householdId="h1" isAdult />)

@@ -22,7 +22,7 @@ const cb = await fetch(`${F}/?state=${state}&code=abc`, { redirect: 'manual' })
 ok(cb.status === 302 && cb.headers.get('location')?.endsWith('/family?google=connected'), 'callback redirects back to the app')
 const [link] = await sql`select * from private.calendar_links`
 ok(link?.status === 'choose_calendar' && link.google_email === 'family@example.com' && link.refresh_token_enc.startsWith('v1.') && !link.refresh_token_enc.includes('rt-good'), 'link stored with encrypted refresh token')
-ok((await fetch(`${F}/?state=${state}&code=abc`)).status === 400, 'a state value works only once')
+ok((await fetch(`${F}/?state=${state}&code=abc`, { redirect: 'manual' })).headers.get('location')?.includes('google_error=') === true, 'a state value works only once (error shown in the app)')
 const cals = await post(F, { action: 'calendars', householdId: hh }, user)
 ok(cals.j.calendars?.length === 2, 'lists editable calendars')
 
