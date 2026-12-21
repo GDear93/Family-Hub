@@ -9,12 +9,12 @@ import { useHousehold } from '../../household/context'
 import { TodayChores } from '../chores/TodayChores'
 import { useChores } from '../chores/useChores'
 import { useLists } from '../lists/useLists'
-import { expandEvents, onDay, timeLabel } from '../calendar/expand'
 import { useEvents } from '../calendar/useEvents'
 import { useMeals } from '../meals/useMeals'
 import { SLOTS } from '../meals/slots'
 import { countdownLabel, upcomingCountdowns } from '../calendar/countdowns'
 import { WeatherCard } from './WeatherCard'
+import { WeekAgenda } from './WeekAgenda'
 
 const card = 'rounded-card bg-surface p-5 shadow-card ring-1 ring-slate-200/70 night:bg-slate-900 night:ring-slate-800'
 
@@ -57,7 +57,6 @@ export function TodayPage() {
   const events = useEvents(household?.id)
   const tz = household?.timezone ?? 'Europe/London'
   const meals = useMeals(household?.id, today, today)
-  const todaysEvents = onDay(expandEvents(events.data, today, today, tz), today, tz)
   const countdowns = upcomingCountdowns(events.data, today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
@@ -69,96 +68,36 @@ export function TodayPage() {
   const wake = useWakeLock(displayMode)
 
   return (
-    <div className="mx-auto max-w-6xl p-5 md:p-10">
-      <header className="relative overflow-hidden rounded-card bg-brand-600 px-6 py-7 text-white shadow-card md:px-10 md:py-9 night:bg-slate-900 night:ring-1 night:ring-slate-800">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 night:bg-white/[0.04]" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-24 h-56 w-56 rounded-full bg-white/5 night:bg-white/[0.03]" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-lg font-semibold text-white/85">
-              {greeting(now)}
-              {me ? `, ${me.display_name}` : ''}
-            </p>
-            <p className="font-display text-7xl font-bold tabular-nums tracking-tight md:text-8xl" data-testid="clock">
-              {formatClock(now)}
-            </p>
-            <p className="mt-1 text-xl font-medium text-white/85 md:text-2xl">{formatLongDate(now)}</p>
-          </div>
+    <div className="mx-auto max-w-7xl p-4 md:p-6">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold md:text-3xl">
+          {greeting(now)}
+          {me ? `, ${me.display_name}` : ''}
+        </h1>
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setDisplayMode((v) => !v)}
-            className="hidden min-h-11 rounded-full bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/25 md:block"
+            className={`hidden min-h-11 rounded-full px-3 text-xs font-semibold md:block ${displayMode ? 'bg-brand-100 text-brand-800 night:bg-slate-800 night:text-brand-200' : 'text-slate-500 hover:bg-slate-100 night:hover:bg-slate-800'}`}
             aria-pressed={displayMode}
             title="Keeps the screen awake, for the kitchen iPad"
           >
-            {displayMode ? (wake.active ? 'Screen staying awake' : 'Keep-awake not supported here') : 'Keep screen awake'}
+            {displayMode ? (wake.active ? 'Staying awake' : 'Keep-awake unsupported') : 'Keep awake'}
           </button>
+          <div className="text-right leading-tight">
+            <p className="font-display text-2xl font-bold tabular-nums md:text-3xl" data-testid="clock">
+              {formatClock(now)}
+            </p>
+            <p className="text-sm font-medium text-slate-500 night:text-slate-400">{formatLongDate(now)}</p>
+          </div>
         </div>
       </header>
 
-      <div className="mt-5 grid gap-4 md:mt-6 md:grid-cols-2 lg:grid-cols-3">
-        {household && (
-          <Card title="Weather" icon="weather">
-            <WeatherCard household={household} />
-          </Card>
-        )}
-        {countdowns.length > 0 && (
-          <Card title="Countdowns" to="/calendar" icon="countdown">
-            <ul className="space-y-2">
-              {countdowns.map((c) => (
-                <li key={c.key} className="flex items-baseline justify-between gap-3">
-                  <span className="text-lg">{c.title}</span>
-                  <span className="shrink-0 text-2xl font-semibold tabular-nums">{countdownLabel(c.days)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        <Card title="Today's events" to="/calendar" icon="calendar">
-          {todaysEvents.length === 0 ? (
-            <Empty>Nothing planned today.</Empty>
-          ) : (
-            <ul className="space-y-2">
-              {todaysEvents.map((o) => {
-                const colour = members.find((m) => m.id === o.event.member_ids[0])?.colour ?? '#64748b'
-                return (
-                  <li key={o.key} className="flex gap-3">
-                    <span className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />
-                    <span>
-                      <span className="block text-sm text-slate-500">{timeLabel(o, today, tz)}</span>
-                      <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{o.event.title}</span>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-        <Card title="Meals" to="/meals" icon="meals">
-          {meals.data.plan.length === 0 ? (
-            <Empty>Nothing planned today.</Empty>
-          ) : (
-            <ul className="space-y-2">
-              {SLOTS.map(({ slot, label }) => {
-                const planned = meals.data.plan.filter((m) => m.slot === slot)
-                if (planned.length === 0) return null
-                return (
-                  <li key={slot}>
-                    <span className="block text-sm text-slate-500">{label}</span>
-                    <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{planned.map((m) => meals.data.recipes.find((r) => r.id === m.recipe_id)?.title ?? m.note).join(', ')}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-        <Card title="Chores" to="/chores" icon="chores">
-          {household ? (
-            <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
-          ) : (
-            <Empty>Sign in to see chores.</Empty>
-          )}
-        </Card>
+      <div className="mt-4">
+        <WeekAgenda events={events.data} members={members} today={today} tz={tz} />
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {todoLists.map(({ list, items }) => (
           <Card key={list.id} title={list.name} to={`/lists?list=${list.id}`} icon="lists">
             {items.length === 0 ? (
@@ -206,6 +145,48 @@ export function TodayPage() {
             </>
           )}
         </Card>
+        <Card title="Meals" to="/meals" icon="meals">
+          {meals.data.plan.length === 0 ? (
+            <Empty>Nothing planned today.</Empty>
+          ) : (
+            <ul className="space-y-2">
+              {SLOTS.map(({ slot, label }) => {
+                const planned = meals.data.plan.filter((m) => m.slot === slot)
+                if (planned.length === 0) return null
+                return (
+                  <li key={slot}>
+                    <span className="block text-sm text-slate-500">{label}</span>
+                    <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{planned.map((m) => meals.data.recipes.find((r) => r.id === m.recipe_id)?.title ?? m.note).join(', ')}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+        <Card title="Chores" to="/chores" icon="chores">
+          {household ? (
+            <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
+          ) : (
+            <Empty>Sign in to see chores.</Empty>
+          )}
+        </Card>
+        {household && (
+          <Card title="Weather" icon="weather">
+            <WeatherCard household={household} />
+          </Card>
+        )}
+        {countdowns.length > 0 && (
+          <Card title="Countdowns" to="/calendar" icon="countdown">
+            <ul className="space-y-2">
+              {countdowns.map((c) => (
+                <li key={c.key} className="flex items-baseline justify-between gap-3">
+                  <span className="text-lg">{c.title}</span>
+                  <span className="shrink-0 text-2xl font-semibold tabular-nums">{countdownLabel(c.days)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
     </div>
   )
