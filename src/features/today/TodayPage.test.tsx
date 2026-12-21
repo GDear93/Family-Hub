@@ -43,3 +43,12 @@ describe('TodayPage lists', () => {
     expect(screen.getByRole('link', { name: 'Open House jobs' })).toHaveAttribute('href', '/lists?list=l2')
   })
 })
+
+describe('TodayPage layout', () => {
+  it('leads with the calendar, then to-do lists, then shopping', () => {
+    render(<MemoryRouter><TodayPage /></MemoryRouter>)
+    const order = [screen.getByRole('region', { name: 'Calendar' }), screen.getByRole('region', { name: 'House jobs' }), screen.getByRole('region', { name: 'Shopping' })]
+    for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('week-grid')).toHaveTextContent('Sun')
+  })
+})
