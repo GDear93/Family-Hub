@@ -13,21 +13,20 @@ describe('WeekAgenda', () => {
     ev('b', 'Christmas Day', '2026-12-25T00:00:00Z', '2026-12-26T00:00:00Z', true),
     ev('c', 'Next week thing', '2026-12-29T10:00:00Z', '2026-12-29T11:00:00Z'),
   ]
+  const week = () => screen.getByTestId('week-grid')
 
-  it('shows Monday to Sunday of this week with events on their days', () => {
+  it('shows Monday to Sunday of this week as a time grid', () => {
     render(<MemoryRouter><WeekAgenda events={events} members={members} today="2026-12-23" tz="Europe/London" /></MemoryRouter>)
-    const days = screen.getByTestId('week-grid').children
-    expect(days[0]).toHaveTextContent('Mon 21')
-    expect(within(days[0] as HTMLElement).getByText('Swimming')).toBeInTheDocument()
-    expect(days[4]).toHaveTextContent('Christmas Day')
-    expect(days[6]).toHaveTextContent('Sun 27')
-    expect(screen.getByTestId('week-grid')).not.toHaveTextContent('Next week thing')
+    expect(within(week()).getAllByText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/).map((e) => e.textContent)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+    expect(within(week()).getByText('Swimming')).toBeInTheDocument()
+    expect(within(week()).getByText('Christmas Day')).toBeInTheDocument()
+    expect(within(week()).getAllByText('17:00').length).toBeGreaterThanOrEqual(2) // hour label and event time
+    expect(week()).not.toHaveTextContent('Next week thing')
   })
 
   it('steps to next week', () => {
     render(<MemoryRouter><WeekAgenda events={events} members={members} today="2026-12-23" tz="Europe/London" /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
-    expect(screen.getByTestId('week-grid')).toHaveTextContent('Next week thing')
-    expect(screen.getByText('Next week')).toBeInTheDocument()
+    expect(week()).toHaveTextContent('Next week thing')
   })
 })

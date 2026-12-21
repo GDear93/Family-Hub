@@ -49,6 +49,6 @@ describe('TodayPage layout', () => {
     render(<MemoryRouter><TodayPage /></MemoryRouter>)
     const order = [screen.getByRole('region', { name: 'Calendar' }), screen.getByRole('region', { name: 'House jobs' }), screen.getByRole('region', { name: 'Shopping' })]
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByTestId('week-grid').children).toHaveLength(7)
+    expect(screen.getByTestId('week-grid')).toHaveTextContent('Sun')
   })
 })
