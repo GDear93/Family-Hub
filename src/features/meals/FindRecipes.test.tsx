@@ -16,7 +16,8 @@ describe('FindRecipes', () => {
     expect(screen.getByText('BBC Good Food')).not.toHaveAttribute('href')
     fireEvent.change(screen.getByLabelText('1. What do you fancy?'), { target: { value: 'chicken traybake' } })
     expect(screen.getByRole('link', { name: 'BBC Good Food' })).toHaveAttribute('href', 'https://www.bbcgoodfood.com/search?q=chicken%20traybake')
-    expect(screen.getByRole('link', { name: 'Waitrose' }).getAttribute('href')).toContain('site%3Awaitrose.com')
+    expect(screen.getByRole('link', { name: 'Google' })).toHaveAttribute('href', 'https://www.google.com/search?q=chicken%20traybake%20recipe')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
   it('imports as soon as a link is pasted', async () => {

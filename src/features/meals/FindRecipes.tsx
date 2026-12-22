@@ -32,7 +32,7 @@ export function FindRecipes({ onImported }: { onImported: (r: ImportedRecipe) =>
         <input id="find-query" type="search" placeholder="e.g. chicken traybake" className="mt-1 block min-h-11 w-full rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900" value={query} maxLength={80} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div>
-        <p className="text-sm font-medium text-slate-700 night:text-slate-300">2. Search a site (opens in your browser)</p>
+        <p className="text-sm font-medium text-slate-700 night:text-slate-300">2. Search for recipes (opens in your browser)</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {SITES.map((s) => (
             <a

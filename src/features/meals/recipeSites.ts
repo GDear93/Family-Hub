@@ -3,16 +3,9 @@ export interface Site {
   url: (q: string) => string
 }
 
-// BBC Good Food has its own search page; the others go through a web search limited to their
-// recipe pages, which keeps working when a site changes its search address.
-const webSearch = (site: string) => (q: string) => `https://www.google.com/search?q=${encodeURIComponent(`${q} recipe site:${site}`)}`
-
+// Two choices, kept simple: BBC Good Food's own search, or a Google search for recipes anywhere
+// (Google shows recipe cards with photos and ratings; any recipe page's link can be imported).
 export const SITES: Site[] = [
   { name: 'BBC Good Food', url: (q) => `https://www.bbcgoodfood.com/search?q=${encodeURIComponent(q)}` },
-  { name: 'Waitrose', url: webSearch('waitrose.com/ecom/recipe') },
-  { name: 'Jamie Oliver', url: webSearch('jamieoliver.com/recipes') },
-  { name: 'M&S', url: webSearch('marksandspencer.com/c/food-and-wine/cooking/recipes') },
-  { name: 'Co-op', url: webSearch('coop.co.uk/recipes') },
-  { name: 'Tesco Real Food', url: webSearch('realfood.tesco.com/recipes') },
+  { name: 'Google', url: (q) => `https://www.google.com/search?q=${encodeURIComponent(`${q} recipe`)}` },
 ]
-

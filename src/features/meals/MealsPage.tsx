@@ -86,7 +86,7 @@ export function MealsPage() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping') ?? null
-  const currentItems = useMemo(() => (shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done).map((i) => i.text) : []), [lists.data.items, shopping])
+  const currentItems = useMemo(() => (shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done).map((i) => ({ id: i.id, text: i.text })) : []), [lists.data.items, shopping])
   const suggestions = useMemo(() => shoppingSuggestions(data.plan, data.recipes, currentItems), [data.plan, data.recipes, currentItems])
 
   if (!household || !supabase) return <SignInNeeded title="Meals" />
