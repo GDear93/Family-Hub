@@ -3,7 +3,7 @@ import { Button, ErrorText } from '../../components/ui'
 import { formatIngredient, scaleIngredient } from '../../lib/ingredients'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { Recipe } from '../../lib/types'
-import { suggestionsFromIngredients } from './shopping'
+import { suggestionsFromIngredients, type ListedItem } from './shopping'
 import { ShoppingPreview } from './ShoppingPreview'
 
 /** A recipe for cooking from: scalable servings, ingredients and numbered steps. */
@@ -11,7 +11,7 @@ export function RecipeView({ recipe, householdId, shoppingListId, currentItems, 
   recipe: Recipe
   householdId: string
   shoppingListId: string | null
-  currentItems: string[]
+  currentItems: ListedItem[]
   onEdit: () => void
   onDeleted: () => void
   onPlan: () => void

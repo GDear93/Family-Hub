@@ -14,11 +14,15 @@ export function ShoppingPreview({ householdId, shoppingListId, suggestions, onDo
     if (!supabase || !shoppingListId) return
     setBusy(true)
     setError(null)
-    const rows = suggestions.filter((_, i) => chosen[i]).map((s) => ({ household_id: householdId, list_id: shoppingListId, text: s.text.slice(0, 200) }))
-    const { error } = rows.length ? await supabase.from('list_items').insert(rows) : { error: null }
+    const picked = suggestions.filter((_, i) => chosen[i])
+    const rows = picked.filter((s) => !s.mergeInto).map((s) => ({ household_id: householdId, list_id: shoppingListId, text: s.text.slice(0, 200) }))
+    // Things already on the list get their amount updated rather than a second line.
+    const updates = picked.filter((s) => s.mergeInto).map((s) => supabase!.from('list_items').update({ text: s.text.slice(0, 200) }).eq('id', s.mergeInto!.id))
+    const results = await Promise.all([rows.length ? supabase.from('list_items').insert(rows) : Promise.resolve({ error: null }), ...updates])
+    const error = results.find((r) => r.error)?.error
     setBusy(false)
     if (error) setError(friendlyError(error))
-    else onDone(rows.length)
+    else onDone(picked.length)
   }
 
   if (suggestions.length === 0) {
@@ -40,6 +44,7 @@ export function ShoppingPreview({ householdId, shoppingListId, suggestions, onDo
           <li key={s.text} className="flex items-center gap-1">
             <TickButton checked={chosen[i]} onToggle={() => setChosen((c) => c.map((v, j) => (j === i ? !v : v)))} label={`${chosen[i] ? 'Skip' : 'Include'} ${s.text}`} />
             <span className="text-lg">{s.text}</span>
+            {s.mergeInto && <span className="ml-2 text-sm text-slate-500">(adds to the {s.mergeInto.text} on the list)</span>}
             {s.alreadyListed && <span className="ml-2 text-sm text-slate-500">already on the list</span>}
           </li>
         ))}
