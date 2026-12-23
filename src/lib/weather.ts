@@ -1,7 +1,22 @@
 /**
- * Weather from Open-Meteo (https://open-meteo.com): free for non-commercial use, no account
- * or key, and callable from the browser.
+ * Weather from Open-Meteo (https://open-meteo.com), through the `weather` Edge Function, which
+ * caches each town's forecast and holds the API key for commercial use. Without a backend
+ * (preview mode, tests) it calls Open-Meteo's free API directly.
  */
+import { forecastUrl, geocodeUrl } from '../../supabase/functions/_shared/weatherApi.ts'
+import { supabase } from './supabase'
+
+/** Asks the weather function, or Open-Meteo directly when there's no backend. */
+async function getJson(action: Record<string, unknown>, directUrl: string, failure: string): Promise<unknown> {
+  if (supabase) {
+    const { data, error } = await supabase.functions.invoke('weather', { body: action })
+    if (error || !data || (data as { error?: string }).error) throw new Error(failure)
+    return data
+  }
+  const res = await fetch(directUrl)
+  if (!res.ok) throw new Error(failure)
+  return res.json()
+}
 
 export interface Place {
   name: string
@@ -40,10 +55,7 @@ export function describeWeather(code: number, isDay = true): { label: string; ic
 }
 
 async function geocode(name: string): Promise<Place[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=en&format=json`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error('Place search is unavailable right now.')
-  const body = (await res.json()) as { results?: { name: string; admin1?: string; country?: string; country_code?: string; latitude: number; longitude: number }[] }
+  const body = (await getJson({ action: 'search', query: name }, geocodeUrl(name), 'Place search is unavailable right now.')) as { results?: { name: string; admin1?: string; country?: string; country_code?: string; latitude: number; longitude: number }[] }
   return (body.results ?? [])
     .sort((a, b) => Number(b.country_code === 'GB') - Number(a.country_code === 'GB'))
     .map((r) => ({
@@ -92,8 +104,6 @@ export function parseForecast(body: {
 }
 
 export async function fetchWeather(latitude: number, longitude: number, timezone: string): Promise<Weather> {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${encodeURIComponent(timezone)}&forecast_days=3`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error('Weather is unavailable right now.')
-  return parseForecast(await res.json())
+  const body = await getJson({ action: 'forecast', latitude, longitude, timezone }, forecastUrl(latitude, longitude, timezone), 'Weather is unavailable right now.')
+  return parseForecast(body as Parameters<typeof parseForecast>[0])
 }

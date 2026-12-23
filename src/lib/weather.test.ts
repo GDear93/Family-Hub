@@ -52,7 +52,32 @@ describe('searchPlaces retries', () => {
         { name: 'Saint Neots', admin1: 'England', country: 'United Kingdom', country_code: 'GB', latitude: 52.23, longitude: -0.27 },
       ] })))
     const r = await searchPlaces('St Neots')
-    expect(String(spy.mock.calls[1][0])).toContain('name=Saint%20Neots')
+    expect(String(spy.mock.calls[1][0])).toContain('name=Saint+Neots')
     expect(r[0].label).toBe('Saint Neots, England, United Kingdom')
+  })
+})
+
+describe('weather API helpers', async () => {
+  const { forecastUrl, geocodeUrl, cacheKey, validForecastInput, validQuery } = await import('../../supabase/functions/_shared/weatherApi.ts')
+
+  it('uses the free API without a key and the customer API with one', () => {
+    expect(forecastUrl(52.23, -0.27, 'Europe/London')).toMatch(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=52\.2300&longitude=-0\.2700&.*timezone=Europe%2FLondon&forecast_days=3$/)
+    expect(forecastUrl(52.23, -0.27, 'Europe/London', 'k1')).toMatch(/^https:\/\/customer-api\.open-meteo\.com\/.*&apikey=k1$/)
+    expect(geocodeUrl('Saint Neots')).toBe('https://geocoding-api.open-meteo.com/v1/search?name=Saint+Neots&count=8&language=en&format=json')
+  })
+
+  it('shares one cache entry per town', () => {
+    expect(cacheKey(52.2281, -0.2701, 'Europe/London')).toBe(cacheKey(52.2319, -0.2749, 'Europe/London'))
+    expect(cacheKey(52.23, -0.27, 'Europe/London')).not.toBe(cacheKey(51.5, -0.12, 'Europe/London'))
+  })
+
+  it('rejects bad input', () => {
+    expect(validForecastInput(52.2, -0.27, 'Europe/London')).toBe(true)
+    expect(validForecastInput(91, 0, 'Europe/London')).toBe(false)
+    expect(validForecastInput('52', 0, 'Europe/London')).toBe(false)
+    expect(validForecastInput(52, 0, 'Europe/London&apikey=x')).toBe(false)
+    expect(validQuery('St Neots')).toBe(true)
+    expect(validQuery('x')).toBe(false)
+    expect(validQuery('a'.repeat(81))).toBe(false)
   })
 })
