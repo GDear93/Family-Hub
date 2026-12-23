@@ -99,7 +99,7 @@ async function runHousehold(householdId: string, tz: string, now: Date) {
   if (!notices.length) return 0
 
   // Claim each notice first so two overlapping runs can't both send it.
-  const claimed = await sql`insert into public.notification_log ${sql(notices.map((n) => ({ key: n.key })))} on conflict (key) do nothing returning key`
+  const claimed = await sql`insert into private.notification_log ${sql(notices.map((n) => ({ key: n.key })))} on conflict (key) do nothing returning key`
   const mine = new Set(claimed.map((c) => c.key))
   let sent = 0
   for (const n of notices.filter((x) => mine.has(x.key))) {
@@ -121,7 +121,7 @@ async function run() {
       console.error('household failed', h.id, String(err))
     }
   }
-  await sql`delete from public.notification_log where sent_at < now() - interval '3 days'`
+  await sql`delete from private.notification_log where sent_at < now() - interval '3 days'`
   return { households: households.length, sent }
 }
 

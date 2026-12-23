@@ -2,6 +2,7 @@
 // Runs server-side because browsers can't fetch other sites (CORS). Requires a signed-in user
 // (the gateway verifies the JWT).
 import { extractRecipe, isSafePublicUrl } from '../_shared/recipeLd.ts'
+import { safeFetch, UnsafeUrl } from '../_shared/safeFetch.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -27,15 +28,15 @@ Deno.serve(async (req) => {
 
   let res: Response
   try {
-    res = await fetch(url, {
-      redirect: 'follow',
+    // Redirects are followed one hop at a time, each checked, so a link can't bounce us into a private network.
+    res = await safeFetch(url, {
       signal: AbortSignal.timeout(10_000),
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; FamilyHubRecipeImport/1.0)', Accept: 'text/html,application/xhtml+xml' },
     })
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsafeUrl) return json({ error: 'That link redirects somewhere we can’t follow.' }, 400)
     return json({ error: "Couldn't reach that website. Check the link and try again." }, 502)
   }
-  if (!isSafePublicUrl(res.url)) return json({ error: 'That link redirects somewhere we can’t follow.' }, 400)
   if (!res.ok) return json({ error: `The website refused the request (${res.status}). Some sites block imports; type the recipe in instead.` }, 502)
 
   const reader = res.body?.getReader()
@@ -62,5 +63,5 @@ Deno.serve(async (req) => {
 
   const recipe = extractRecipe(html)
   if (!recipe) return json({ error: "Couldn't find a recipe on that page. Type it in instead." }, 422)
-  return json({ recipe: { ...recipe, sourceUrl: res.url } })
+  return json({ recipe: { ...recipe, sourceUrl: res.url || url } })
 })

@@ -55,7 +55,7 @@ jobs:
           API="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth"
           AUTH="Authorization: Bearer $SUPABASE_ACCESS_TOKEN"
           curl -sS --fail-with-body -X PATCH "$API" -H "$AUTH" -H "Content-Type: application/json" \
-            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/public/hook_before_user_created"}' -o /dev/null
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/public/hook_before_user_created", "password_min_length": 8}' -o /dev/null
           state=$(curl -sS --fail-with-body "$API" -H "$AUTH")
           echo "$state" | jq '{hook_before_user_created_enabled, hook_before_user_created_uri}'
           if [ "$(echo "$state" | jq -r .hook_before_user_created_enabled)" != "true" ] || \

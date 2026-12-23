@@ -1,0 +1,10 @@
+# Security headers for every response (Cloudflare Workers static assets).
+# The CSP limits framing, plugins, base URLs and form targets; it doesn't restrict scripts,
+# because index.html has a small inline theme script.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000
