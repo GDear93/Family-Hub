@@ -128,7 +128,7 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
                 )
               })}
               {isToday && nowMin >= from * 60 && nowMin <= to * 60 && (
-                <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: ((nowMin - from * 60) / 60) * hourHeight }} aria-hidden="true">
+                <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: ((nowMin - from * 60) / 60) * hourHeight }} aria-hidden="true" data-now-line>
                   <span className="-ml-1 h-2 w-2 rounded-full bg-red-500" />
                   <span className="h-0.5 flex-1 bg-red-500" />
                 </div>

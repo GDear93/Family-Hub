@@ -14,7 +14,8 @@ import { useMeals } from '../meals/useMeals'
 import { SLOTS } from '../meals/slots'
 import { countdownLabel, upcomingCountdowns } from '../calendar/countdowns'
 import { WeatherCard } from './WeatherCard'
-import { WeekAgenda } from './WeekAgenda'
+import { TodayCalendar } from './TodayCalendar'
+import { TickList } from '../lists/TickList'
 
 const card = 'rounded-card bg-surface p-5 shadow-card ring-1 ring-slate-200/70 night:bg-slate-900 night:ring-slate-800'
 
@@ -23,10 +24,11 @@ type CardIcon = 'weather' | 'countdown' | 'shopping' | Section
 const CARD_ICONS: Record<CardIcon, LucideIcon> = { ...SECTION_ICONS, weather: CloudSun, countdown: Timer, shopping: ShoppingBasket }
 const CARD_COLOURS: Record<CardIcon, string> = { ...SECTION_BG, weather: 'bg-sec-calendar', countdown: 'bg-sec-today', shopping: 'bg-sec-lists' }
 
+/** A Today card. On iPad the four main tiles fill their quarter and scroll inside. */
 function Card({ title, to, icon, children, className = '' }: { title: string; to?: string; icon: CardIcon; children: ReactNode; className?: string }) {
   const Icon = CARD_ICONS[icon]
   return (
-    <section className={`${card} ${className}`} aria-label={title}>
+    <section className={`${card} flex min-h-0 flex-col ${className}`} aria-label={title}>
       <h2 className="flex items-center gap-2.5 text-base font-bold text-slate-800 night:text-slate-100">
         <span className={`flex h-8 w-8 items-center justify-center rounded-control ${CARD_COLOURS[icon]} text-white`} aria-hidden="true">
           <Icon className="h-4.5 w-4.5" strokeWidth={2.4} />
@@ -39,7 +41,7 @@ function Card({ title, to, icon, children, className = '' }: { title: string; to
           </Link>
         )}
       </h2>
-      <div className="mt-3 text-slate-700 night:text-slate-300">{children}</div>
+      <div className="mt-2 min-h-0 flex-1 text-slate-700 md:overflow-y-auto night:text-slate-300">{children}</div>
     </section>
   )
 }
@@ -67,10 +69,14 @@ export function TodayPage() {
   const [displayMode, setDisplayMode] = useState(false)
   const wake = useWakeLock(displayMode)
 
+  const todoWithItems = todoLists.filter((t) => t.items.length > 0)
+
   return (
-    <div className="mx-auto max-w-7xl p-4 md:p-6">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold md:text-3xl">
+    <div className="mx-auto max-w-7xl md:h-full">
+      {/* iPad: header plus a 2×2 of the four main tiles, filling the screen. Phone: stacked. */}
+      <div className="flex flex-col gap-4 p-4 md:h-full md:p-5">
+      <header className="flex shrink-0 items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">
           {greeting(now)}
         </h1>
         <div className="flex items-center gap-3">
@@ -84,7 +90,7 @@ export function TodayPage() {
             {displayMode ? (wake.active ? 'Staying awake' : 'Keep-awake unsupported') : 'Keep awake'}
           </button>
           <div className="text-right leading-tight">
-            <p className="font-display text-2xl font-bold tabular-nums md:text-3xl" data-testid="clock">
+            <p className="font-display text-2xl font-bold tabular-nums" data-testid="clock">
               {formatClock(now)}
             </p>
             <p className="text-sm font-medium text-slate-500 night:text-slate-400">{formatLongDate(now)}</p>
@@ -92,58 +98,39 @@ export function TodayPage() {
         </div>
       </header>
 
-      <div className="mt-4">
-        <WeekAgenda events={events.data} members={members} today={today} tz={tz} />
-      </div>
-
-      <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {todoLists.map(({ list, items }) => (
-          <Card key={list.id} title={list.name} to={`/lists?list=${list.id}`} icon="lists">
-            {items.length === 0 ? (
-              <Empty>Nothing to do.</Empty>
-            ) : (
-              <>
-                <ul className="space-y-1.5">
-                  {items.slice(0, 6).map((i) => {
-                    const who = members.find((m) => m.id === i.assignee_id)
-                    return (
-                      <li key={i.id} className="flex items-center gap-2.5">
-                        <span className="h-4 w-4 shrink-0 rounded-full border-2 border-slate-300 night:border-slate-600" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate text-slate-800 night:text-slate-100">{i.text}</span>
-                        {who && (
-                          <span className="flex shrink-0 items-center gap-1 text-sm text-slate-500">
-                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: who.colour }} aria-hidden="true" />
-                            {who.display_name}
-                          </span>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-                {items.length > 6 && <p className="mt-2 text-sm text-slate-500">and {items.length - 6} more</p>}
-              </>
-            )}
-          </Card>
-        ))}
-        <Card title="Shopping" to={shopping ? `/lists?list=${shopping.id}` : '/lists'} icon="shopping">
-          {shoppingItems.length === 0 ? (
-            <Empty>Nothing on the shopping list.</Empty>
+      <div className="grid gap-4 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2" data-testid="today-tiles">
+        <TodayCalendar events={events.data} members={members} today={today} tz={tz} />
+        <Card title="To do" to={todoLists.length === 1 ? `/lists?list=${todoLists[0].list.id}` : '/lists'} icon="lists">
+          {todoWithItems.length === 0 ? (
+            <Empty>Nothing to do.</Empty>
           ) : (
-            <>
-              <p className="font-medium">
-                {shoppingItems.length} item{shoppingItems.length === 1 ? '' : 's'}
-              </p>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {shoppingItems.slice(0, 8).map((i) => (
-                  <li key={i.id} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700 night:bg-slate-800 night:text-slate-200">
-                    {i.text}
-                  </li>
-                ))}
-              </ul>
-              {shoppingItems.length > 8 && <p className="mt-2 text-sm text-slate-500">and {shoppingItems.length - 8} more</p>}
-            </>
+            todoWithItems.map(({ list, items }) => (
+              <div key={list.id} className="mb-2" aria-label={list.name} role="group">
+                {todoLists.length > 1 && (
+                  <Link to={`/lists?list=${list.id}`} className="block pt-1 text-sm font-semibold text-slate-500 hover:text-slate-800 night:text-slate-400">
+                    {list.name}
+                  </Link>
+                )}
+                <TickList items={items} members={members} empty="Nothing to do." onChanged={lists.refresh} />
+              </div>
+            ))
           )}
         </Card>
+        <Card title="Shopping" to={shopping ? `/lists?list=${shopping.id}` : '/lists'} icon="shopping">
+          <TickList items={shoppingItems} members={members} empty="Nothing on the shopping list." onChanged={lists.refresh} />
+        </Card>
+        <Card title="Chores" to="/chores" icon="chores">
+          {household ? (
+            <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
+          ) : (
+            <Empty>Sign in to see chores.</Empty>
+          )}
+        </Card>
+      </div>
+      </div>
+
+      {/* Below the fold on iPad: scroll down for meals, weather and countdowns. */}
+      <div className="grid gap-4 px-4 pb-4 md:grid-cols-3 md:px-5 md:pb-5">
         <Card title="Meals" to="/meals" icon="meals">
           {meals.data.plan.length === 0 ? (
             <Empty>Nothing planned today.</Empty>
@@ -160,13 +147,6 @@ export function TodayPage() {
                 )
               })}
             </ul>
-          )}
-        </Card>
-        <Card title="Chores" to="/chores" icon="chores">
-          {household ? (
-            <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
-          ) : (
-            <Empty>Sign in to see chores.</Empty>
           )}
         </Card>
         {household && (
