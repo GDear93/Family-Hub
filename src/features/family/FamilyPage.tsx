@@ -8,6 +8,7 @@ import { Button, Card, ErrorText, TextField, PageHeader } from '../../components
 import { useHousehold } from '../../household/context'
 import { SetPasswordForm } from '../auth/SetPasswordForm'
 import { AppAccess } from './AppAccess'
+import { YourData } from './YourData'
 import { friendlyError, supabase } from '../../lib/supabase'
 import { formatInviteCode, MEMBER_COLOURS, type Member } from '../../lib/types'
 
@@ -226,6 +227,10 @@ export function FamilyPage() {
 
       <Card title="Change your password">
         <SetPasswordForm />
+      </Card>
+
+      <Card title="Your data">
+        <YourData household={household} isAdult={isAdult} onHouseholdDeleted={refresh} onAccountDeleted={signOut} />
       </Card>
 
       <Button variant="secondary" onClick={() => void signOut()}>
