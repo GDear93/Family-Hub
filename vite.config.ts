@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Old wall iPads (iPad Air 2) stop at iOS 15.8, so build for Safari 15.
+  build: { target: ['es2020', 'safari15'] },
   plugins: [
     react(),
     tailwindcss(),

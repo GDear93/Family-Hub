@@ -63,7 +63,8 @@ function stepsFrom(ins: Json): string[] {
   if (!ins) return []
   if (typeof ins === 'string') {
     return ins
-      .split(/\n+|(?<=\.)\s+(?=\d+\.\s)/)
+      .replace(/\.\s+(?=\d+\.\s)/g, '.\n') // no lookbehind: Safari 15 can't parse it
+      .split(/\n+/)
       .map((s) => cleanText(s).replace(/^\d+[.)]\s*/, ''))
       .filter(Boolean)
   }
