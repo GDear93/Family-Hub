@@ -31,7 +31,7 @@ select pg_temp.ok((select evening_time from public.notification_settings where m
 select pg_temp.throws($q$insert into public.push_subscriptions (household_id, member_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000', 'https://x', 'k', 'a')$q$, 'subscriptions are only saved through the function');
 select pg_temp.throws(format($q$update public.notification_settings set member_id = %L where member_id = %L$q$, :'member_a2', :'member_a1'), 'cannot move settings to someone else');
 select pg_temp.throws(format($q$select public.save_push_subscription(%L, 'https://web.push.apple.com/x', %L, 'abcdefghijklmnop')$q$, :'hh_b', :key), 'cannot subscribe in another household');
-select pg_temp.throws('select * from public.notification_log', 'the send log is server-only');
+select pg_temp.throws('select * from private.notification_log', 'the send log is server-only');
 reset role;
 
 -- A2 (same household) cannot see or remove A1's devices or settings.
