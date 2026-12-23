@@ -5,7 +5,7 @@
  *
  * Supported: 'ONCE', FREQ=DAILY[;INTERVAL=n], FREQ=WEEKLY;BYDAY=MO,TU,..[;INTERVAL=n],
  * FREQ=MONTHLY[;INTERVAL=n] (same day of the month as the start; months without that
- * day are skipped, as in RFC 5545) and FREQ=YEARLY[;INTERVAL=n] (29 Feb: leap years only).
+ * day are skipped, as in RFC 5545; or ;BYMONTHDAY=-1 for the last day of each month) and FREQ=YEARLY[;INTERVAL=n] (29 Feb: leap years only).
  * Any of these can end with ;UNTIL=YYYYMMDD (inclusive, a household-local date).
  */
 
@@ -18,7 +18,7 @@ export type Repeat =
   | { kind: 'once' }
   | { kind: 'daily'; interval: number; until?: string }
   | { kind: 'weekly'; interval: number; days: Weekday[]; until?: string }
-  | { kind: 'monthly'; interval: number; until?: string }
+  | { kind: 'monthly'; interval: number; until?: string; /** On the last day of each month (BYMONTHDAY=-1) rather than the start date's day. */ lastDay?: boolean }
   | { kind: 'yearly'; interval: number; until?: string }
 
 /** Days since 1970-01-01 for a 'YYYY-MM-DD' date (no timezone involved). */
@@ -58,7 +58,7 @@ export function parseRRule(rrule: string): Repeat {
       .filter((d: string): d is Weekday => (WEEKDAYS as readonly string[]).includes(d))
     return { kind: 'weekly', interval, days: WEEKDAYS.filter((d) => days.includes(d)), ...end }
   }
-  if (parts.FREQ === 'MONTHLY') return { kind: 'monthly', interval, ...end }
+  if (parts.FREQ === 'MONTHLY') return { kind: 'monthly', interval, ...(parts.BYMONTHDAY === '-1' ? { lastDay: true } : {}), ...end }
   if (parts.FREQ === 'YEARLY') return { kind: 'yearly', interval, ...end }
   return { kind: 'daily', interval, ...end }
 }
@@ -74,7 +74,7 @@ export function toRRule(repeat: Repeat): string {
   const interval = repeat.interval > 1 ? `;INTERVAL=${repeat.interval}` : ''
   const until = repeat.until ? `;UNTIL=${repeat.until.replace(/-/g, '')}` : ''
   if (repeat.kind === 'daily') return `FREQ=DAILY${interval}${until}`
-  if (repeat.kind === 'monthly') return `FREQ=MONTHLY${interval}${until}`
+  if (repeat.kind === 'monthly') return `FREQ=MONTHLY${interval}${repeat.lastDay ? ';BYMONTHDAY=-1' : ''}${until}`
   if (repeat.kind === 'yearly') return `FREQ=YEARLY${interval}${until}`
   return `FREQ=WEEKLY;BYDAY=${WEEKDAYS.filter((d) => repeat.days.includes(d)).join(',')}${interval}${until}`
 }
@@ -97,6 +97,7 @@ export function normaliseRRule(rrule: string, start: string): string | null {
     if (['FREQ', 'INTERVAL', 'UNTIL', 'COUNT', 'WKST'].includes(k)) continue
     if (k === 'BYDAY' && freq === 'WEEKLY' && v.split(',').every((d) => (WEEKDAYS as readonly string[]).includes(d))) continue
     if (k === 'BYMONTHDAY' && (freq === 'MONTHLY' || freq === 'YEARLY') && Number(v) === sd) continue
+    if (k === 'BYMONTHDAY' && freq === 'MONTHLY' && v === '-1') continue
     if (k === 'BYMONTH' && freq === 'YEARLY' && Number(v) === sm) continue
     return null
   }
@@ -104,7 +105,7 @@ export function normaliseRRule(rrule: string, start: string): string | null {
   const base = new Map(parts)
   base.delete('COUNT')
   base.delete('WKST')
-  base.delete('BYMONTHDAY')
+  if (base.get('BYMONTHDAY') !== '-1') base.delete('BYMONTHDAY')
   base.delete('BYMONTH')
   if (freq === 'WEEKLY' && !base.has('BYDAY')) base.set('BYDAY', WEEKDAYS[weekdayIndex(start)])
   let repeat = parseRRule([...base].map(([k, v]) => `${k}=${v}`).join(';'))
@@ -135,7 +136,9 @@ export function occursOn(rrule: string, start: string, date: string): boolean {
   if (repeat.kind === 'monthly' || repeat.kind === 'yearly') {
     const [sy, sm, sd] = start.split('-').map(Number)
     const [y, m, d] = date.split('-').map(Number)
-    if (d !== sd) return false
+    if (repeat.kind === 'monthly' && repeat.lastDay) {
+      if (d !== new Date(Date.UTC(y, m, 0)).getUTCDate()) return false
+    } else if (d !== sd) return false
     if (repeat.kind === 'monthly') return ((y - sy) * 12 + (m - sm)) % repeat.interval === 0
     return m === sm && (y - sy) % repeat.interval === 0
   }
@@ -170,6 +173,7 @@ function describeBase(repeat: Repeat, start: string): string {
   if (repeat.kind === 'monthly' || repeat.kind === 'yearly') {
     const [y, m, d] = start.split('-').map(Number)
     if (repeat.kind === 'monthly') {
+      if (repeat.lastDay) return `${repeat.interval === 1 ? 'Every month' : `Every ${repeat.interval} months`} on the last day`
       const suffix = d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th'
       return `${repeat.interval === 1 ? 'Every month' : `Every ${repeat.interval} months`} on the ${d}${suffix}`
     }
