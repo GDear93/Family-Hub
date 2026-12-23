@@ -75,7 +75,7 @@ export function AppShell() {
 
       <main className="safe-top min-h-0 flex-1 overflow-y-auto">
         {!configured && (
-          <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
+          <p className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 shadow md:bottom-4" role="status">
             Preview mode: not connected to Supabase, so nothing is saved.
           </p>
         )}
