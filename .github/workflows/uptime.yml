@@ -35,7 +35,7 @@ jobs:
             if [[ $got =~ ^($want)$ ]]; then echo "ok   $name ($got)"; else echo "FAIL $name ($got)"; fails+=("$name: HTTP $got"); fi
           }
           check "App home page" 200 "$APP_URL/"
-          check "Privacy page" 200 "$APP_URL/privacy.html"
+          check "Privacy page" 200 -L "$APP_URL/privacy.html"
           check "Supabase Auth" 200 "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_KEY"
           check "Supabase database API" '200|401' "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_KEY"
           check "Reminders function" 200 -X POST "$SUPABASE_URL/functions/v1/notify" -H 'Content-Type: application/json' -d '{"action":"config"}'
