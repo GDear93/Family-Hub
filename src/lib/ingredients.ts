@@ -127,7 +127,7 @@ function normaliseName(name: string): string {
     .replace(/,.*$/, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/(?<=[a-z]{3})(es|s)$/, '')
+    .replace(/([a-z]{3})(es|s)$/, '$1') // no lookbehind: older iPads (Safari 15) can't parse it
 }
 
 /**

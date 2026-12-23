@@ -118,7 +118,8 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
                       left: `calc(${(p.col / p.cols) * 100}% + 2px)`,
                       width: `calc(${100 / p.cols}% - 4px)`,
                       borderColor: colour,
-                      backgroundColor: `color-mix(in srgb, ${colour} 20%, transparent)`,
+                      // Hex with alpha rather than color-mix, which Safari 15 (old iPads) lacks.
+                      backgroundColor: /^#[0-9a-f]{6}$/i.test(colour) ? `${colour}33` : `color-mix(in srgb, ${colour} 20%, transparent)`,
                     }}
                   >
                     <span className="break-words font-semibold text-slate-900 night:text-slate-100">{p.o.event.title}</span>
