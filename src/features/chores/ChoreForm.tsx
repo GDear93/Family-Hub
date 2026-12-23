@@ -3,13 +3,14 @@ import { Button, ErrorText, MemberDot, TextField } from '../../components/ui'
 import { describeRepeat, parseRRule, toRRule, WEEKDAYS, type Repeat, type Weekday } from '../../lib/recurrence'
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { Chore, Member } from '../../lib/types'
+import { nextMonthDay, ordinal, type MonthDay } from './monthDay'
 
 const DAY_LABELS: Record<Weekday, string> = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' }
-type Mode = 'daily' | 'days' | 'every' | 'once'
-
+type Mode = 'daily' | 'days' | 'every' | 'monthly' | 'once'
 function initialMode(r: Repeat): Mode {
   if (r.kind === 'once') return 'once'
   if (r.kind === 'weekly') return 'days'
+  if (r.kind === 'monthly') return 'monthly'
   return r.interval > 1 ? 'every' : 'daily'
 }
 
@@ -24,14 +25,23 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
   const [mode, setMode] = useState<Mode>(initialMode(start))
   const [days, setDays] = useState<Weekday[]>(start.kind === 'weekly' ? start.days : [])
   const [interval, setInterval] = useState(start.kind !== 'once' && start.interval > 1 ? start.interval : 2)
+  const startDay = chore ? Number(chore.start_date.slice(8)) : 1
+  const [monthDay, setMonthDay] = useState<MonthDay>(start.kind === 'monthly' && start.lastDay ? 'last' : start.kind === 'monthly' ? Math.min(startDay, 28) : Math.min(Number(today.slice(8)), 28))
+  const [months, setMonths] = useState(start.kind === 'monthly' ? start.interval : 1)
   const [onceDate, setOnceDate] = useState(chore && start.kind === 'once' ? chore.start_date : today)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const repeat: Repeat = mode === 'once' ? { kind: 'once' } : mode === 'days' ? { kind: 'weekly', interval: 1, days } : { kind: 'daily', interval: mode === 'every' ? interval : 1 }
+  const repeat: Repeat =
+    mode === 'once' ? { kind: 'once' }
+    : mode === 'days' ? { kind: 'weekly', interval: 1, days }
+    : mode === 'monthly' ? { kind: 'monthly', interval: months, ...(monthDay === 'last' ? { lastDay: true } : {}) }
+    : { kind: 'daily', interval: mode === 'every' ? interval : 1 }
   const rrule = toRRule(repeat)
   // Keep the original start date when editing so "every 2 days" doesn't shift; one-offs use their date.
-  const startDate = mode === 'once' ? onceDate : chore && chore.rrule === rrule ? chore.start_date : today
+  // Monthly chores start on the next chosen day (the day itself is held in the start date).
+  const keepStart = chore && chore.rrule === rrule && (mode !== 'monthly' || monthDay === 'last' || Number(chore.start_date.slice(8)) === monthDay)
+  const startDate = mode === 'once' ? onceDate : keepStart ? chore.start_date : mode === 'monthly' ? nextMonthDay(today, monthDay) : today
   const valid = title.trim().length > 0 && (mode !== 'days' || days.length > 0) && (mode !== 'every' || (interval >= 2 && interval <= 60))
 
   async function save(e: FormEvent) {
@@ -86,7 +96,7 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
       <fieldset>
         <legend className="text-sm font-medium text-slate-700 night:text-slate-300">How often?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          {([['daily', 'Every day'], ['days', 'Certain days'], ['every', 'Every few days'], ['once', 'Once']] as [Mode, string][]).map(([m, label]) => (
+          {([['daily', 'Every day'], ['days', 'Certain days'], ['every', 'Every few days'], ['monthly', 'Monthly'], ['once', 'Once']] as [Mode, string][]).map(([m, label]) => (
             <button key={m} type="button" aria-pressed={mode === m} className={chip(mode === m)} onClick={() => setMode(m)}>
               {label}
             </button>
@@ -110,6 +120,26 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
             <span>Every</span>
             <input aria-label="Number of days" type="number" inputMode="numeric" min={2} max={60} value={interval} onChange={(e) => setInterval(Number(e.target.value))} className="min-h-11 w-20 rounded-control border border-slate-300 bg-surface px-3 text-center text-base night:border-slate-700 night:bg-slate-900" />
             <span>days, starting today</span>
+          </div>
+        )}
+        {mode === 'monthly' && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span>On the</span>
+            <select aria-label="Day of the month" value={String(monthDay)} onChange={(e) => setMonthDay(e.target.value === 'last' ? 'last' : Number(e.target.value))} className="min-h-11 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900">
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  {ordinal(d)}
+                </option>
+              ))}
+              <option value="last">last day</option>
+            </select>
+            <select aria-label="How many months" value={months} onChange={(e) => setMonths(Number(e.target.value))} className="min-h-11 rounded-control border border-slate-300 bg-surface px-3 text-base night:border-slate-700 night:bg-slate-900">
+              {[1, 2, 3, 6, 12].map((n) => (
+                <option key={n} value={n}>
+                  {n === 1 ? 'of every month' : `every ${n} months`}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         {mode === 'once' && <TextField id="chore-date" label="On" type="date" className="mt-3 max-w-xs" value={onceDate} min={today} onChange={(e) => setOnceDate(e.target.value)} required />}

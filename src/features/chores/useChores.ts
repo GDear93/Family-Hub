@@ -1,5 +1,5 @@
 import { unwrap, useLiveQuery } from '../../hooks/useLiveQuery'
-import { occursOn } from '../../lib/recurrence'
+import { addDays, occursOn } from '../../lib/recurrence'
 import { supabase } from '../../lib/supabase'
 import type { Chore, ChoreCompletion } from '../../lib/types'
 
@@ -8,7 +8,7 @@ export interface ChoresData {
   completions: ChoreCompletion[]
 }
 
-/** Chores with their assignees, and completions for `date`, kept live. */
+/** Chores with their assignees, and completions for `date` and for any missed earlier occurrences, kept live. */
 export function useChores(householdId: string | null | undefined, date: string) {
   return useLiveQuery<ChoresData>(
     `chores:${date}`,
@@ -16,15 +16,13 @@ export function useChores(householdId: string | null | undefined, date: string) 
     ['chores', 'chore_assignees', 'chore_completions'],
     async () => {
       if (!supabase || !householdId) return { chores: [], completions: [] }
-      const [chores, completions] = await Promise.all([
-        supabase.from('chores').select('id, title, rrule, start_date, chore_assignees(member_id)').eq('household_id', householdId).order('created_at'),
-        supabase.from('chore_completions').select('id, chore_id, due_date, completed_by').eq('household_id', householdId).eq('due_date', date),
-      ])
+      const rows = await supabase.from('chores').select('id, title, rrule, start_date, chore_assignees(member_id)').eq('household_id', householdId).order('created_at')
       type Row = Omit<Chore, 'assignee_ids'> & { chore_assignees: { member_id: string }[] }
-      return {
-        chores: (unwrap(chores) as Row[]).map(({ chore_assignees, ...c }) => ({ ...c, assignee_ids: chore_assignees.map((a) => a.member_id) })),
-        completions: unwrap(completions) as ChoreCompletion[],
-      }
+      const chores = (unwrap(rows) as Row[]).map(({ chore_assignees, ...c }) => ({ ...c, assignee_ids: chore_assignees.map((a) => a.member_id) }))
+      // Completions for today, plus each chore's last missed date (so we know if it's still overdue).
+      const dates = [...new Set([date, ...missedDates(chores, date).map((m) => m.dueDate)])]
+      const completions = await supabase.from('chore_completions').select('id, chore_id, due_date, completed_by').eq('household_id', householdId).in('due_date', dates)
+      return { chores, completions: unwrap(completions) as ChoreCompletion[] }
     },
     { chores: [], completions: [] },
   )
@@ -32,6 +30,41 @@ export function useChores(householdId: string | null | undefined, date: string) 
 
 export function choresDueOn(chores: Chore[], date: string): Chore[] {
   return chores.filter((c) => occursOn(c.rrule, c.start_date, date))
+}
+
+/** How far back a missed chore can carry over from (covers yearly chores). */
+const LOOKBACK_DAYS = 366
+
+/** The most recent date before `date` the chore fell on, or null. */
+export function lastOccurrenceBefore(chore: Chore, date: string): string | null {
+  for (let i = 1, d = addDays(date, -1); i <= LOOKBACK_DAYS; i++, d = addDays(d, -1)) {
+    if (d < chore.start_date) return null
+    if (occursOn(chore.rrule, chore.start_date, d)) return d
+  }
+  return null
+}
+
+export interface MissedChore {
+  chore: Chore
+  /** The date it was due. */
+  dueDate: string
+}
+
+/**
+ * For chores not due on `date`, their last occurrence before it. A chore only carries over until
+ * its next occurrence: a daily chore never shows as overdue, a Monday chore can until next Monday.
+ */
+export function missedDates(chores: Chore[], date: string): MissedChore[] {
+  return chores.flatMap((chore) => {
+    if (occursOn(chore.rrule, chore.start_date, date)) return []
+    const dueDate = lastOccurrenceBefore(chore, date)
+    return dueDate ? [{ chore, dueDate }] : []
+  })
+}
+
+/** Missed chores that nobody ticked off. */
+export function overdueChores(chores: Chore[], completions: ChoreCompletion[], date: string): MissedChore[] {
+  return missedDates(chores, date).filter((m) => !completions.some((c) => c.chore_id === m.chore.id && c.due_date === m.dueDate))
 }
 
 export interface ChoreGroup {

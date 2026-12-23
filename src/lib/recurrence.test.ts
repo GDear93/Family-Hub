@@ -120,3 +120,36 @@ describe('UNTIL and outside rules', () => {
     expect(normaliseRRule(rule, start)).toBe(want)
   })
 })
+
+describe('monthly on the last day', () => {
+  const rule = toRRule({ kind: 'monthly', interval: 1, lastDay: true })
+  it('round-trips and describes', () => {
+    expect(rule).toBe('FREQ=MONTHLY;BYMONTHDAY=-1')
+    expect(parseRRule(rule)).toEqual({ kind: 'monthly', interval: 1, lastDay: true })
+    expect(describeRepeat(rule, '2027-01-31')).toBe('Every month on the last day')
+  })
+  it('falls on the last day of short months and leap years', () => {
+    expect(occursOn(rule, '2027-01-31', '2027-02-28')).toBe(true)
+    expect(occursOn(rule, '2027-01-31', '2028-02-29')).toBe(true)
+    expect(occursOn(rule, '2027-01-31', '2028-02-28')).toBe(false)
+    expect(occursOn(rule, '2027-01-31', '2027-04-30')).toBe(true)
+    expect(occursOn(rule, '2027-01-31', '2027-05-30')).toBe(false)
+  })
+  it('respects every 3 months', () => {
+    const q = toRRule({ kind: 'monthly', interval: 3, lastDay: true })
+    expect(occursOn(q, '2027-01-31', '2027-04-30')).toBe(true)
+    expect(occursOn(q, '2027-01-31', '2027-02-28')).toBe(false)
+  })
+  it('accepts it from Google', () => {
+    expect(normaliseRRule('FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=2', '2027-01-31')).toBe('FREQ=MONTHLY;BYMONTHDAY=-1;UNTIL=20270228')
+  })
+})
+
+describe('monthly on a date', () => {
+  it('repeats on that day each month', () => {
+    const rule = toRRule({ kind: 'monthly', interval: 1 })
+    expect(occursOn(rule, '2027-01-15', '2027-02-15')).toBe(true)
+    expect(occursOn(rule, '2027-01-15', '2027-02-16')).toBe(false)
+    expect(describeRepeat(rule, '2027-01-15')).toBe('Every month on the 15th')
+  })
+})
