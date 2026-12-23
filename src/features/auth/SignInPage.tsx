@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
 import { friendlyError, supabase } from '../../lib/supabase'
+import { APP_NAME } from '../../lib/brand'
 
 export const MIN_PASSWORD_LENGTH = 8
 
@@ -58,11 +59,11 @@ export function SignInPage() {
   return (
     <div className="safe-top flex min-h-full items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <h1 className="mb-6 text-center text-3xl font-semibold text-brand-800 night:text-slate-100">Family Hub</h1>
+        <h1 className="mb-6 text-center text-3xl font-semibold text-brand-800 night:text-slate-100">{APP_NAME}</h1>
         <Card>
           <form onSubmit={submit} className="space-y-4">
             <h2 className="text-xl font-semibold">{titles[mode]}</h2>
-            {mode === 'sign-up' && <p className="text-slate-600 night:text-slate-400">Family Hub is invite-only. Use the email address you were invited with.</p>}
+            {mode === 'sign-up' && <p className="text-slate-600 night:text-slate-400">{APP_NAME} is invite-only. Use the email address you were invited with.</p>}
             <TextField id="email" label="Email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
             {mode !== 'forgot' && (
               <TextField

@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/context'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
 import { useHousehold } from '../../household/context'
 import { friendlyError, supabase } from '../../lib/supabase'
+import { APP_NAME } from '../../lib/brand'
 
 /** Shown after sign-in when the user doesn't belong to a household yet. */
 export function OnboardingPage() {
@@ -40,7 +41,7 @@ export function OnboardingPage() {
 
   return (
     <div className="safe-top mx-auto max-w-3xl p-6 md:p-10">
-      <h1 className="text-3xl font-semibold">Welcome to Family Hub</h1>
+      <h1 className="text-3xl font-semibold">Welcome to {APP_NAME}</h1>
       <p className="mt-2 text-slate-600 night:text-slate-400">Signed in as {session?.user.email}.</p>
 
       <TextField id="display-name" label="Your name" hint="How you'll appear to the family, e.g. George or Dad." className="mt-6 max-w-sm" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />

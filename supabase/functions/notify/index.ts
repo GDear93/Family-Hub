@@ -12,6 +12,7 @@ import webpush from 'npm:web-push@3.6.7'
 import postgres from 'npm:postgres@3.4.11'
 import { planNotifications, type Notice } from '../_shared/reminders.ts'
 import { dateIn } from '../_shared/zoned.ts'
+import { APP_NAME } from '../_shared/brand.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -157,7 +158,7 @@ Deno.serve(async (req) => {
     const subs = await sql<Sub[]>`select s.id, s.member_id, s.endpoint, s.p256dh, s.auth
       from public.push_subscriptions s join public.members m on m.id = s.member_id where m.user_id = ${uid}`
     let sent = 0
-    for (const s of subs) if (await push(s, { title: 'Family Hub', body: 'Notifications are working on this device. 🎉', url: '/family', tag: `test:${s.id}` })) sent++
+    for (const s of subs) if (await push(s, { title: APP_NAME, body: 'Notifications are working on this device. 🎉', url: '/family', tag: `test:${s.id}` })) sent++
     return json({ devices: subs.length, sent })
   }
 

@@ -3,6 +3,7 @@ import { useNow } from '../hooks/useNow'
 import { useNightMode } from '../hooks/useNightMode'
 import { useAuth } from '../auth/context'
 import { SECTION_BG, SECTION_ICONS, type Section } from './icons'
+import { APP_NAME } from '../lib/brand'
 
 type Tab = { to: string; label: string; section: Section }
 
@@ -66,7 +67,7 @@ export function AppShell() {
           <span className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-600 text-lg font-bold text-white" aria-hidden="true">
             F
           </span>
-          <span className="font-display text-xl font-bold text-slate-900 night:text-slate-50">Family Hub</span>
+          <span className="font-display text-xl font-bold text-slate-900 night:text-slate-50">{APP_NAME}</span>
         </div>
         {TABS.map((t) => (
           <RailLink key={t.to} tab={t} />

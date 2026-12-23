@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorText } from '../../components/ui'
 import { chooseGoogleCalendar, disconnectGoogle, googleStatus, listGoogleCalendars, startGoogleConnect, syncGoogleNow, type GoogleStatus } from '../../lib/googleSync'
+import { APP_NAME } from '../../lib/brand'
 
 function ago(iso: string | null): string {
   if (!iso) return 'not yet'
@@ -85,7 +86,7 @@ export function GoogleCalendar({ householdId, isAdult }: { householdId: string; 
   if (!status) {
     return (
       <div className="space-y-3">
-        <p>Keep Family Hub and your family Google calendar in step: changes on either side show on the other, and on your iPhones’ Calendar app.</p>
+        <p>Keep {APP_NAME} and your family Google calendar in step: changes on either side show on the other, and on your iPhones’ Calendar app.</p>
         {isAdult ? (
           <Button onClick={() => void connect()} disabled={busy}>
             {busy ? 'Opening Google…' : 'Connect Google Calendar'}
@@ -101,7 +102,7 @@ export function GoogleCalendar({ householdId, isAdult }: { householdId: string; 
   if (status.status === 'choose_calendar') {
     return (
       <div className="space-y-3">
-        <p>Signed in to Google as {status.google_email ?? 'your account'}. Which calendar should Family Hub use?</p>
+        <p>Signed in to Google as {status.google_email ?? 'your account'}. Which calendar should {APP_NAME} use?</p>
         {!isAdult && <p className="text-sm text-slate-500">An adult needs to finish this step.</p>}
         {isAdult && calendars === null && <p>Loading calendars…</p>}
         {isAdult && calendars && (
@@ -128,7 +129,7 @@ export function GoogleCalendar({ householdId, isAdult }: { householdId: string; 
   return (
     <div className="space-y-3">
       {status.status === 'needs_reconnect' ? (
-        <p className="rounded-control bg-amber-50 p-3 text-amber-900 night:bg-amber-950 night:text-amber-200">Google stopped letting Family Hub in (access removed or expired). Reconnect to carry on syncing.</p>
+        <p className="rounded-control bg-amber-50 p-3 text-amber-900 night:bg-amber-950 night:text-amber-200">Google stopped letting {APP_NAME} in (access removed or expired). Reconnect to carry on syncing.</p>
       ) : (
         <p>
           Syncing with <strong>{status.calendar_name}</strong>
@@ -154,7 +155,7 @@ export function GoogleCalendar({ householdId, isAdult }: { householdId: string; 
           </Button>
         )}
       </div>
-      {confirm && <p className="text-sm text-slate-500">Events from Google will disappear from Family Hub (they stay in Google and come back if you reconnect).</p>}
+      {confirm && <p className="text-sm text-slate-500">Events from Google will disappear from {APP_NAME} (they stay in Google and come back if you reconnect).</p>}
       <ErrorText>{error}</ErrorText>
     </div>
   )

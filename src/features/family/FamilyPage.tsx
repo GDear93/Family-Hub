@@ -10,6 +10,7 @@ import { SetPasswordForm } from '../auth/SetPasswordForm'
 import { AppAccess } from './AppAccess'
 import { friendlyError, supabase } from '../../lib/supabase'
 import { formatInviteCode, MEMBER_COLOURS, type Member } from '../../lib/types'
+import { APP_NAME } from '../../lib/brand'
 
 function ColourPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }) {
   return (
@@ -131,7 +132,7 @@ function InviteAdult({ householdId }: { householdId: string }) {
 
   async function share() {
     if (!code) return
-    const text = `Join our Family Hub: open ${window.location.origin}, sign in with your email, choose "Join with a code" and enter ${formatInviteCode(code)}`
+    const text = `Join our ${APP_NAME}: open ${window.location.origin}, sign in with your email, choose "Join with a code" and enter ${formatInviteCode(code)}`
     if (navigator.share) await navigator.share({ text }).catch(() => undefined)
     else await navigator.clipboard?.writeText(text)
   }

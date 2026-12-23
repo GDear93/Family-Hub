@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button, ErrorText } from '../../components/ui'
 import { disablePush, enablePush, isIos, pushState, sendTestPush, type PushState } from '../../lib/push'
 import { friendlyError, supabase } from '../../lib/supabase'
+import { APP_NAME } from '../../lib/brand'
 
 interface Settings {
   member_id: string
@@ -131,13 +132,13 @@ export function DeviceNotifications({ householdId, onChanged }: { householdId: s
       <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">This device</h3>
       {state === 'needs-install' && (
         <p>
-          To get notifications on this {isIos() ? 'iPhone or iPad' : 'device'}, open Family Hub from its Home Screen icon. In Safari, tap Share, then <strong>Add to Home Screen</strong>. Needs iOS 16.4 or later.
+          To get notifications on this {isIos() ? 'iPhone or iPad' : 'device'}, open {APP_NAME} from its Home Screen icon. In Safari, tap Share, then <strong>Add to Home Screen</strong>. Needs iOS 16.4 or later.
         </p>
       )}
       {state === 'unsupported' && <p>This browser can’t receive notifications. On an iPhone or iPad, use the Home Screen app (iOS 16.4 or later).</p>}
       {state === 'denied' && (
         <p>
-          Notifications are blocked for Family Hub on this device. {isIos() ? 'Go to Settings → Notifications → Family Hub and turn on Allow Notifications' : 'Allow them in your browser’s site settings'}, then come back here.
+          Notifications are blocked for {APP_NAME} on this device. {isIos() ? `Go to Settings → Notifications → ${APP_NAME} and turn on Allow Notifications` : 'Allow them in your browser’s site settings'}, then come back here.
         </p>
       )}
       {state === 'off' && (
