@@ -12,6 +12,7 @@
 // app edits. The refresh token is stored AES-GCM encrypted with GOOGLE_TOKEN_KEY.
 import postgres from 'npm:postgres@3.4.11'
 import { fromGoogle, toGoogle, type GoogleEvent, type LocalEvent } from '../_shared/google.ts'
+import { APP_NAME } from '../_shared/brand.ts'
 
 const env = (name: string, fallback = '') => Deno.env.get(name) ?? fallback
 const SUPABASE_URL = env('SUPABASE_URL')
@@ -327,7 +328,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 function page(title: string, message: string, status = 400) {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
   return new Response(
-    `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><body style="font-family:system-ui;padding:2rem;max-width:32rem;margin:auto"><h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="${APP_URL}/family">Back to Family Hub</a></p></body>`,
+    `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><body style="font-family:system-ui;padding:2rem;max-width:32rem;margin:auto"><h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="${APP_URL}/family">Back to ${esc(APP_NAME)}</a></p></body>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   )
 }
@@ -353,7 +354,7 @@ async function callback(url: URL): Promise<Response> {
   const { ok, body } = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI })
   if (!ok || !body.refresh_token) {
     console.error('token exchange failed', body.error, body.error_description)
-    return backToApp(`Google didn't give Family Hub access (${body.error ?? 'no refresh token'}${body.error_description ? `: ${body.error_description}` : ''}). Check the Google keys in Supabase, then try again.`)
+    return backToApp(`Google didn't give ${APP_NAME} access (${body.error ?? 'no refresh token'}${body.error_description ? `: ${body.error_description}` : ''}). Check the Google keys in Supabase, then try again.`)
   }
   let email: string | null = null
   try {
@@ -384,7 +385,7 @@ async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method === 'GET') {
     if (url.searchParams.has('state')) return callback(url)
-    return page('Family Hub', 'Nothing to see here.', 404)
+    return page(APP_NAME, 'Nothing to see here.', 404)
   }
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
   let input: Record<string, unknown> = {}

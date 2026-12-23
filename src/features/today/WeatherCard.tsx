@@ -74,6 +74,9 @@ export function WeatherCard({ household }: { household: Household }) {
           )
         })}
       </ul>
+      <p className="mt-2 text-right text-xs text-slate-400">
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">Weather data by Open-Meteo.com</a>
+      </p>
     </div>
   )
 }

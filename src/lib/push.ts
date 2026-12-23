@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { APP_NAME } from './brand'
 
 /** What this device can do about notifications right now. */
 export type PushState = 'unsupported' | 'needs-install' | 'denied' | 'off' | 'on'
@@ -62,7 +63,7 @@ async function invoke<T>(body: Record<string, unknown>): Promise<T> {
 export async function enablePush(householdId: string): Promise<void> {
   if (!supabase) throw new Error('Not connected.')
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Notifications are blocked for Family Hub. Allow them in Settings, then try again.' : 'Notifications were not allowed.')
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? `Notifications are blocked for ${APP_NAME}. Allow them in Settings, then try again.` : 'Notifications were not allowed.')
   const { publicKey } = await invoke<{ publicKey: string }>({ action: 'config' })
   const reg = await navigator.serviceWorker.ready
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) }))

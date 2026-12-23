@@ -92,6 +92,8 @@ jobs:
       - name: Deploy Edge Functions
         run: |
           supabase functions deploy recipe-import --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+          # weather: signed-in users only (gateway JWT check); holds OPEN_METEO_API_KEY once a paid plan is bought.
+          supabase functions deploy weather --remote="$SUPABASE_PROJECT_REF" --use-api --yes
           # notify checks its own credentials (cron secret or the user's session), so the
           # gateway's JWT check is off: pg_cron has no user token.
           supabase functions deploy notify --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --use-api --yes

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, ErrorText, TextField } from '../../components/ui'
 import { friendlyError, supabase } from '../../lib/supabase'
+import { APP_NAME } from '../../lib/brand'
 
 interface Invite {
   email: string
@@ -69,7 +70,7 @@ export function AppAccess() {
 
   return (
     <Card title="Who can sign up (only you see this)">
-      <p className="text-slate-600 night:text-slate-400">Family Hub is invite-only. Add someone's email here, then send them the web address. They choose “Create an account” with that email, then start their own household or join one with an invite code.</p>
+      <p className="text-slate-600 night:text-slate-400">{APP_NAME} is invite-only. Add someone's email here, then send them the web address. They choose “Create an account” with that email, then start their own household or join one with an invite code.</p>
       <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2">
         <TextField id="invite-email" label="Email to allow" type="email" inputMode="email" autoCapitalize="none" className="min-w-0 flex-1" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Button type="submit" disabled={busy || !email.includes('@')}>

@@ -1,0 +1,66 @@
+name: Uptime
+
+# Every 30 minutes: is the app up, and are Supabase Auth and the server functions answering?
+# On failure it opens a GitHub issue (you get an email); when everything's back it closes it.
+# Free: public repos get unlimited Actions minutes. GitHub pauses schedules after 60 days with
+# no commits; re-enable from the Actions tab if that happens.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/uptime.yml']
+
+permissions:
+  issues: write
+
+env:
+  APP_URL: https://family-hub.g-dear.workers.dev
+  SUPABASE_URL: https://dmbboqmtymzgfbppfyug.supabase.co
+  # The publishable key is public by design (it ships in the app).
+  SUPABASE_KEY: sb_publishable_XcfupcrDGSdx6EJITlgipw_suxVJ86E
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check everything
+        id: checks
+        run: |
+          fails=()
+          code() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$@"; }
+          check() { # name, expected codes (regex), curl args...
+            local name=$1 want=$2; shift 2
+            local got; got=$(code "$@")
+            if [[ $got =~ ^($want)$ ]]; then echo "ok   $name ($got)"; else echo "FAIL $name ($got)"; fails+=("$name: HTTP $got"); fi
+          }
+          check "App home page" 200 "$APP_URL/"
+          check "Privacy page" 200 -L "$APP_URL/privacy.html"
+          check "Supabase Auth" 200 "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_KEY"
+          check "Supabase database API" '200|401' "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_KEY"
+          check "Reminders function" 200 -X POST "$SUPABASE_URL/functions/v1/notify" -H 'Content-Type: application/json' -d '{"action":"config"}'
+          check "Google Calendar function" 404 "$SUPABASE_URL/functions/v1/google-calendar"
+          check "Recipe import function (signed-in only)" 401 -X POST "$SUPABASE_URL/functions/v1/recipe-import" -H 'Content-Type: application/json' -d '{}'
+          {
+            echo 'report<<EOF'
+            printf '%s\n' "${fails[@]}"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+          [ ${#fails[@]} -eq 0 ]
+      - name: Open or update the issue
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.checks.outputs.report }}
+        run: |
+          body=$(printf 'Uptime check failed at %s UTC:\n\n%s\n\n[Run](%s)' "$(date -u '+%d %b %H:%M')" "$REPORT" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search 'in:title "Uptime check failing"' --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "Uptime check failing" --body "$body"; fi
+      - name: Close the issue once everything is back
+        if: success() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search 'in:title "Uptime check failing"' --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "All checks passing again at $(date -u '+%d %b %H:%M') UTC."; fi

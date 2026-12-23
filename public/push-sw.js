@@ -1,5 +1,5 @@
 // Loaded into the generated service worker (vite.config.ts → workbox.importScripts).
-// Shows Family Hub push notifications and opens the right screen when one is tapped.
+// Shows %APP_NAME% push notifications and opens the right screen when one is tapped.
 self.addEventListener('push', (event) => {
   let data = {}
   try {
@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = data.title || 'Family Hub'
+  const title = data.title || '%APP_NAME%'
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',

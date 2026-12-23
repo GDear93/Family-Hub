@@ -6,6 +6,7 @@ import { choiceFor, customLabel, REPEAT_LABELS, rruleFor, type RepeatChoice } fr
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { CalendarEvent, Member } from '../../lib/types'
 import { dateIn, timeIn, zonedToUtc } from '../../lib/zoned'
+import { APP_NAME } from '../../lib/brand'
 
 function roundedNextHour(now: Date, tz: string): string {
   const t = timeIn(new Date(now.getTime() + 3_600_000), tz)
@@ -136,7 +137,7 @@ export function EventForm({ householdId, members, tz, defaultDate, event, occurr
     <form onSubmit={save} className="space-y-5">
       {event?.read_only && (
         <p className="rounded-control bg-amber-50 p-3 text-amber-900 night:bg-amber-950 night:text-amber-200">
-          This event repeats in a way only Google Calendar can show, so Family Hub shows its first date only. Change it in Google Calendar or the iPhone Calendar app. You can still set its phone reminder or countdown here.
+          This event repeats in a way only Google Calendar can show, so {APP_NAME} shows its first date only. Change it in Google Calendar or the iPhone Calendar app. You can still set its phone reminder or countdown here.
         </p>
       )}
       <TextField id="event-title" label="What" placeholder="e.g. Swimming lesson" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required autoFocus />
