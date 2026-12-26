@@ -4,6 +4,8 @@ import { describeRepeat, parseRRule, toRRule, WEEKDAYS, type Repeat, type Weekda
 import { friendlyError, supabase } from '../../lib/supabase'
 import type { Chore, Member } from '../../lib/types'
 import { nextMonthDay, ordinal, type MonthDay } from './monthDay'
+import { fortnightOptions, matchingOption } from './fortnight'
+import { fmt } from '../calendar/dates'
 
 const DAY_LABELS: Record<Weekday, string> = { MO: 'Mon', TU: 'Tue', WE: 'Wed', TH: 'Thu', FR: 'Fri', SA: 'Sat', SU: 'Sun' }
 type Mode = 'daily' | 'days' | 'every' | 'monthly' | 'once'
@@ -28,20 +30,25 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
   const startDay = chore ? Number(chore.start_date.slice(8)) : 1
   const [monthDay, setMonthDay] = useState<MonthDay>(start.kind === 'monthly' && start.lastDay ? 'last' : start.kind === 'monthly' ? Math.min(startDay, 28) : Math.min(Number(today.slice(8)), 28))
   const [months, setMonths] = useState(start.kind === 'monthly' ? start.interval : 1)
+  const [weeks, setWeeks] = useState<1 | 2>(start.kind === 'weekly' && start.interval === 2 ? 2 : 1)
+  const [fortnightPick, setFortnightPick] = useState<0 | 1 | null>(null)
   const [onceDate, setOnceDate] = useState(chore && start.kind === 'once' ? chore.start_date : today)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const repeat: Repeat =
     mode === 'once' ? { kind: 'once' }
-    : mode === 'days' ? { kind: 'weekly', interval: 1, days }
+    : mode === 'days' ? { kind: 'weekly', interval: weeks, days }
     : mode === 'monthly' ? { kind: 'monthly', interval: months, ...(monthDay === 'last' ? { lastDay: true } : {}) }
     : { kind: 'daily', interval: mode === 'every' ? interval : 1 }
   const rrule = toRRule(repeat)
   // Keep the original start date when editing so "every 2 days" doesn't shift; one-offs use their date.
   // Monthly chores start on the next chosen day (the day itself is held in the start date).
   const keepStart = chore && chore.rrule === rrule && (mode !== 'monthly' || monthDay === 'last' || Number(chore.start_date.slice(8)) === monthDay)
-  const startDate = mode === 'once' ? onceDate : keepStart ? chore.start_date : mode === 'monthly' ? nextMonthDay(today, monthDay) : today
+  // Every other week: which week it starts on decides the whole schedule (bin weeks!), so it's chosen.
+  const options = mode === 'days' && weeks === 2 ? fortnightOptions(today, days) : null
+  const pick = fortnightPick ?? (options && chore && chore.rrule === rrule ? matchingOption(options, chore.rrule, chore.start_date) : 0)
+  const startDate = mode === 'once' ? onceDate : options ? options[pick].start : keepStart ? chore.start_date : mode === 'monthly' ? nextMonthDay(today, monthDay) : today
   const valid = title.trim().length > 0 && (mode !== 'days' || days.length > 0) && (mode !== 'every' || (interval >= 2 && interval <= 60))
 
   async function save(e: FormEvent) {
@@ -113,6 +120,27 @@ export function ChoreForm({ householdId, members, today, chore, onDone }: { hous
                 </button>
               )
             })}
+          </div>
+        )}
+        {mode === 'days' && (
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="How many weeks">
+            {([[1, 'Every week'], [2, 'Every other week']] as [1 | 2, string][]).map(([n, label]) => (
+              <button key={n} type="button" aria-pressed={weeks === n} className={chip(weeks === n)} onClick={() => setWeeks(n)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {options && (
+          <div className="mt-3" role="group" aria-label="Next one">
+            <p className="mb-2 text-sm text-slate-600 night:text-slate-400">Which week is the next one?</p>
+            <div className="flex flex-wrap gap-2">
+              {options.map((o, i) => (
+                <button key={o.start} type="button" aria-pressed={pick === i} className={chip(pick === i)} onClick={() => setFortnightPick(i as 0 | 1)}>
+                  {fmt(o.first, { weekday: 'short', day: 'numeric', month: 'short' })}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {mode === 'every' && (
