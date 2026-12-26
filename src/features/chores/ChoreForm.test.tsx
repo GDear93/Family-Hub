@@ -63,6 +63,21 @@ describe('ChoreForm', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(fake.calls).toContainEqual({ table: 'chores', method: 'insert', args: [{ household_id: 'h1', title: 'Pay window cleaner', rrule: 'FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=-1', start_date: '2026-12-31' }] })
   })
+
+  it('creates an every-other-week chore on the chosen week', async () => {
+    const onDone = vi.fn()
+    render(<ChoreForm householdId="h1" members={members} today="2026-12-26" onDone={onDone} />)
+    fireEvent.change(screen.getByLabelText('Chore'), { target: { value: 'Recycling bin out' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Certain days' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Every other week' }))
+    expect(screen.getByRole('group', { name: 'Next one' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mon 4 Jan' }))
+    expect(screen.getByText('Every 2 weeks on Mon')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add chore' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(fake.calls).toContainEqual({ table: 'chores', method: 'insert', args: [{ household_id: 'h1', title: 'Recycling bin out', rrule: 'FREQ=WEEKLY;BYDAY=MO;INTERVAL=2', start_date: '2027-01-04' }] })
+  })
 })
 
 describe('nextMonthDay', () => {
