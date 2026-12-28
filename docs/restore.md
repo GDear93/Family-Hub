@@ -5,14 +5,20 @@ The **Backup** workflow runs every night at 02:17 UTC (and on demand from GitHub
 1. Records row counts from the live database.
 2. Dumps the live Supabase database: `schema.sql` (tables, policies, functions in `public` and `private`), `data.sql` (all family data) and `auth-data.sql` (accounts, including hashed passwords).
 3. Restores the copy into a throwaway local Supabase and checks every table's row count matches. A mismatch fails the run, and GitHub emails the repo owner.
-4. Keeps the files as a private workflow artifact for 30 days.
+4. Encrypts the files (AES-256, passphrase in the `BACKUP_PASSPHRASE` secret), checks the encrypted copy decrypts, and keeps only the encrypted file as a workflow artifact for 30 days.
 
 The run also keeps the free Supabase project active, so it never pauses for inactivity.
 
-Backups contain personal family data. They're only visible to people with access to this private GitHub repo: keep two-factor sign-in on that GitHub account.
+Backups contain personal family data. **The repo is public, so anyone signed in to GitHub can download artifacts**: that's why only the encrypted file is uploaded. The passphrase is in George's password manager and in the `BACKUP_PASSPHRASE` repository secret (GitHub → Settings → Secrets and variables → Actions). Without it, backups can't be restored. If the passphrase is ever exposed, change the secret: older backups stay locked with the old one until they expire.
 
 ## Downloading a backup
-GitHub → repo → **Actions** → **Backup** → pick a run → **Artifacts** → `family-hub-backup-…` (a zip).
+GitHub → repo → **Actions** → **Backup** → pick a run → **Artifacts** → `family-hub-backup-…` (a zip holding `family-hub-backup.tar.gz.enc`). Decrypt it (Git Bash on Windows, or any terminal):
+
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in family-hub-backup.tar.gz.enc | tar xzf -
+```
+
+It asks for the passphrase and creates a `backup/` folder with `schema.sql`, `data.sql`, `auth-data.sql` and `counts.json`. Never upload the decrypted files anywhere.
 
 ## Restoring
 Ask Claude Code to do this with you; the outline is:
