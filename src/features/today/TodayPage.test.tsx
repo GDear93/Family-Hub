@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayPage } from './TodayPage'
 
 const me = { id: 'm1', household_id: 'h1', user_id: 'u1', display_name: 'George', colour: '#2563eb', role: 'adult' }
@@ -38,30 +38,34 @@ vi.mock('../../lib/supabase', () => ({
 }))
 
 describe('TodayPage tiles', () => {
-  it('has the four main tiles in order: calendar, to do, shopping, chores', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('has the calendar across the top, then chores and one list', () => {
     render(<MemoryRouter><TodayPage /></MemoryRouter>)
     const tiles = screen.getByTestId('today-tiles').children
-    expect([...tiles].map((t) => t.getAttribute('aria-label'))).toEqual(['Calendar', 'To do', 'Shopping', 'Chores'])
+    expect([...tiles].map((t) => t.getAttribute('aria-label'))).toEqual(['Calendar', 'Chores', 'Shopping'])
+    expect(tiles[0].className).toContain('md:col-span-2')
     expect(screen.getByTestId('today-grid')).toBeInTheDocument()
   })
 
-  it('shows to-do lists grouped by list, without done items', () => {
+  it('switches the list tile to another list, without done items, and remembers it', () => {
+    const { unmount } = render(<MemoryRouter><TodayPage /></MemoryRouter>)
+    expect(screen.getByRole('region', { name: 'Shopping' })).toHaveTextContent('Milk')
+    fireEvent.change(screen.getByLabelText('Choose which list to show'), { target: { value: 'l2' } })
+    const tile = screen.getByRole('region', { name: 'House jobs' })
+    expect(tile).toHaveTextContent('Fix the gate')
+    expect(tile).toHaveTextContent('Sam')
+    expect(tile).not.toHaveTextContent('Done already')
+    expect(screen.getByRole('link', { name: 'Open House jobs' })).toHaveAttribute('href', '/lists?list=l2')
+    unmount()
     render(<MemoryRouter><TodayPage /></MemoryRouter>)
-    const todo = screen.getByRole('region', { name: 'To do' })
-    expect(todo).toHaveTextContent('House jobs')
-    expect(todo).toHaveTextContent('Fix the gate')
-    expect(todo).toHaveTextContent('Sam')
-    expect(todo).not.toHaveTextContent('Done already')
-    expect(todo).not.toHaveTextContent('Holiday packing') // nothing left on it
-    expect(screen.getByRole('link', { name: 'House jobs' })).toHaveAttribute('href', '/lists?list=l2')
+    expect(screen.getByRole('region', { name: 'House jobs' })).toBeInTheDocument()
   })
 
-  it('ticks off shopping and to-do items in place', async () => {
+  it('ticks off list items in place', async () => {
     render(<MemoryRouter><TodayPage /></MemoryRouter>)
     fireEvent.click(screen.getByLabelText('Tick Milk'))
     expect(await screen.findByLabelText('Untick Milk')).toBeInTheDocument()
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ done: true }))
-    fireEvent.click(screen.getByLabelText('Tick Fix the gate'))
-    expect(await screen.findByLabelText('Untick Fix the gate')).toBeInTheDocument()
   })
 })

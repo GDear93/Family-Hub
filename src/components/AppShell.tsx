@@ -23,7 +23,7 @@ function RailLink({ tab }: { tab: Tab }) {
       to={tab.to}
       end={tab.to === '/'}
       className={({ isActive }) =>
-        `group flex items-center gap-3 rounded-control px-3 py-2.5 text-base font-semibold transition-colors ${isActive ? 'bg-slate-100 text-slate-900 night:bg-slate-800 night:text-slate-50' : 'text-slate-600 hover:bg-slate-100/70 night:text-slate-400 night:hover:bg-slate-800/60'}`
+        `group flex flex-col items-center gap-1 rounded-control px-1.5 py-2 text-xs font-semibold transition-colors ${isActive ? 'bg-slate-100 text-slate-900 night:bg-slate-800 night:text-slate-50' : 'text-slate-600 hover:bg-slate-100/70 night:text-slate-400 night:hover:bg-slate-800/60'}`
       }
     >
       {({ isActive }) => (
@@ -62,13 +62,11 @@ export function AppShell() {
   return (
     <div className="flex h-full flex-col md:flex-row">
       {/* iPad / desktop: side rail */}
-      <nav aria-label="Main" className="safe-top hidden w-60 shrink-0 flex-col gap-1 border-r border-slate-200/80 bg-surface p-4 md:flex night:border-slate-800 night:bg-slate-900">
-        <div className="mb-5 flex items-center gap-2.5 px-2 pt-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-control bg-brand-600 text-lg font-bold text-white" aria-hidden="true">
-            F
-          </span>
-          <span className="font-display text-xl font-bold text-slate-900 night:text-slate-50">{APP_NAME}</span>
-        </div>
+      {/* iPad / desktop: a narrow rail, just wide enough for the labels */}
+      <nav aria-label="Main" className="safe-top hidden shrink-0 flex-col gap-1 border-r border-slate-200/80 bg-surface px-1.5 py-3 md:flex night:border-slate-800 night:bg-slate-900">
+        <span className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-control bg-brand-600 text-lg font-bold text-white" title={APP_NAME} aria-hidden="true">
+          {APP_NAME.charAt(0)}
+        </span>
         {TABS.map((t) => (
           <RailLink key={t.to} tab={t} />
         ))}

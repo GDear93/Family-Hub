@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useWakeLock } from '../../hooks/useWakeLock'
 import { Link } from 'react-router-dom'
-import { ChevronRight, CloudSun, ShoppingBasket, Timer, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, CloudSun, ShoppingBasket, Timer, type LucideIcon } from 'lucide-react'
 import { SECTION_BG, SECTION_ICONS, type Section } from '../../components/icons'
 import { formatClock, formatLongDate, greeting, todayInZone } from '../../lib/time'
 import { useHousehold } from '../../household/context'
@@ -19,13 +19,29 @@ import { TickList } from '../lists/TickList'
 
 const card = 'rounded-card bg-surface p-5 shadow-card ring-1 ring-slate-200/70 night:bg-slate-900 night:ring-slate-800'
 
+const LIST_KEY = 'fh-today-list'
+function readSetting(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function writeSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // private mode: the choice just isn't remembered
+  }
+}
+
 type CardIcon = 'weather' | 'countdown' | 'shopping' | Section
 
 const CARD_ICONS: Record<CardIcon, LucideIcon> = { ...SECTION_ICONS, weather: CloudSun, countdown: Timer, shopping: ShoppingBasket }
 const CARD_COLOURS: Record<CardIcon, string> = { ...SECTION_BG, weather: 'bg-sec-calendar', countdown: 'bg-sec-today', shopping: 'bg-sec-lists' }
 
 /** A Today card. On iPad the four main tiles fill their quarter and scroll inside. */
-function Card({ title, to, icon, children, className = '' }: { title: string; to?: string; icon: CardIcon; children: ReactNode; className?: string }) {
+function Card({ title, to, icon, children, className = '', heading }: { title: string; to?: string; icon: CardIcon; children: ReactNode; className?: string; heading?: ReactNode }) {
   const Icon = CARD_ICONS[icon]
   return (
     <section className={`${card} flex min-h-0 flex-col ${className}`} aria-label={title}>
@@ -33,7 +49,7 @@ function Card({ title, to, icon, children, className = '' }: { title: string; to
         <span className={`flex h-8 w-8 items-center justify-center rounded-control ${CARD_COLOURS[icon]} text-white`} aria-hidden="true">
           <Icon className="h-4.5 w-4.5" strokeWidth={2.4} />
         </span>
-        <span className="mr-auto">{title}</span>
+        <span className="mr-auto min-w-0">{heading ?? title}</span>
         {to && (
           <Link to={to} className="flex min-h-11 items-center gap-0.5 px-1 text-sm font-semibold text-slate-500 hover:text-slate-800 night:text-slate-400" aria-label={`Open ${title}`}>
             Open
@@ -61,15 +77,17 @@ export function TodayPage() {
   const meals = useMeals(household?.id, today, today)
   const countdowns = upcomingCountdowns(events.data, today, tz)
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
-  const shoppingItems = shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done) : []
-  const todoLists = lists.data.lists
-    .filter((l) => l.kind === 'todo')
-    .map((l) => ({ list: l, items: lists.data.items.filter((i) => i.list_id === l.id && !i.done) }))
+  // The list tile shows one list, chosen per device (the wall iPad keeps its choice).
+  const [chosenList, setChosenList] = useState<string | null>(() => readSetting(LIST_KEY))
+  const shownList = lists.data.lists.find((l) => l.id === chosenList) ?? shopping ?? lists.data.lists[0]
+  const shownItems = shownList ? lists.data.items.filter((i) => i.list_id === shownList.id && !i.done) : []
+  const chooseList = (id: string) => {
+    setChosenList(id)
+    writeSetting(LIST_KEY, id)
+  }
   // Display mode keeps the screen awake: meant for the kitchen iPad.
   const [displayMode, setDisplayMode] = useState(false)
   const wake = useWakeLock(displayMode)
-
-  const todoWithItems = todoLists.filter((t) => t.items.length > 0)
 
   return (
     <div className="mx-auto max-w-7xl md:h-full">
@@ -99,31 +117,43 @@ export function TodayPage() {
       </header>
 
       <div className="grid gap-4 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2" data-testid="today-tiles">
-        <TodayCalendar events={events.data} members={members} today={today} tz={tz} />
-        <Card title="To do" to={todoLists.length === 1 ? `/lists?list=${todoLists[0].list.id}` : '/lists'} icon="lists">
-          {todoWithItems.length === 0 ? (
-            <Empty>Nothing to do.</Empty>
-          ) : (
-            todoWithItems.map(({ list, items }) => (
-              <div key={list.id} className="mb-2" aria-label={list.name} role="group">
-                {todoLists.length > 1 && (
-                  <Link to={`/lists?list=${list.id}`} className="block pt-1 text-sm font-semibold text-slate-500 hover:text-slate-800 night:text-slate-400">
-                    {list.name}
-                  </Link>
-                )}
-                <TickList items={items} members={members} empty="Nothing to do." onChanged={lists.refresh} />
-              </div>
-            ))
-          )}
-        </Card>
-        <Card title="Shopping" to={shopping ? `/lists?list=${shopping.id}` : '/lists'} icon="shopping">
-          <TickList items={shoppingItems} members={members} empty="Nothing on the shopping list." onChanged={lists.refresh} />
-        </Card>
+        {/* iPad: calendar across the top, chores and a chosen list below. */}
+        <TodayCalendar events={events.data} members={members} today={today} tz={tz} className="md:col-span-2" />
         <Card title="Chores" to="/chores" icon="chores">
           {household ? (
             <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
           ) : (
             <Empty>Sign in to see chores.</Empty>
+          )}
+        </Card>
+        <Card
+          title={shownList?.name ?? 'Lists'}
+          to={shownList ? `/lists?list=${shownList.id}` : '/lists'}
+          icon={shownList?.kind === 'shopping' ? 'shopping' : 'lists'}
+          heading={
+            lists.data.lists.length > 1 && shownList ? (
+              <span className="relative inline-flex max-w-full items-center">
+                <select
+                  aria-label="Choose which list to show"
+                  value={shownList.id}
+                  onChange={(e) => chooseList(e.target.value)}
+                  className="min-h-11 max-w-full cursor-pointer appearance-none truncate rounded-control bg-slate-100 py-1 pr-8 pl-3 text-base font-bold text-slate-800 hover:bg-slate-200 night:bg-slate-800 night:text-slate-100 night:hover:bg-slate-700"
+                >
+                  {lists.data.lists.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 h-4 w-4 text-slate-500" aria-hidden="true" />
+              </span>
+            ) : undefined
+          }
+        >
+          {shownList ? (
+            <TickList key={shownList.id} items={shownItems} members={members} empty={shownList.kind === 'shopping' ? 'Nothing on the shopping list.' : 'Nothing to do.'} onChanged={lists.refresh} />
+          ) : (
+            <Empty>No lists yet.</Empty>
           )}
         </Card>
       </div>
