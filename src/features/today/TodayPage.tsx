@@ -116,9 +116,9 @@ export function TodayPage() {
         </div>
       </header>
 
-      <div className="grid gap-4 md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-2" data-testid="today-tiles">
-        {/* iPad: calendar across the top, chores and a chosen list below. */}
-        <TodayCalendar events={events.data} members={members} today={today} tz={tz} className="md:col-span-2" />
+      <div className="grid gap-4 md:min-h-0 md:flex-1 md:grid-cols-[3fr_2fr] md:grid-rows-2" data-testid="today-tiles">
+        {/* iPad: calendar down the left, full height; chores and a chosen list stacked on the right. */}
+        <TodayCalendar events={events.data} members={members} today={today} tz={tz} className="md:row-span-2" />
         <Card title="Chores" to="/chores" icon="chores">
           {household ? (
             <TodayChores householdId={household.id} members={members} me={me} chores={chores.data.chores} completions={chores.data.completions} today={today} onChanged={chores.refresh} compact />
