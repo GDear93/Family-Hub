@@ -39,6 +39,11 @@ test('iPad Today: wide calendar on top, chores and a list below, fitting the scr
     expect(b.y + b.height).toBeLessThanOrEqual(viewport.height + 1)
     expect(b.height).toBeGreaterThan(viewport.height / 3)
   }
+  // Four days fit across without sideways scrolling.
+  const grid = page.getByTestId('today-grid')
+  await expect(page.getByRole('heading', { name: 'Next four days' })).toBeVisible()
+  const overflow = await grid.evaluate((el) => el.scrollWidth - el.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
   // The side rail is narrow: just the icons and labels.
   const rail = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!
   expect(rail.width).toBeLessThan(110)

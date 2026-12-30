@@ -5,16 +5,19 @@ import { addDays } from '../../lib/recurrence'
 import type { CalendarEvent, Member } from '../../lib/types'
 import { TimeGrid } from '../calendar/TimeGrid'
 import { fmt } from '../calendar/dates'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 /**
- * The Today screen's calendar tile: today and tomorrow as a time grid, steppable a day at a
- * time. The grid scrolls inside the tile and starts at the current time.
+ * The Today screen's calendar tile: four days as a time grid on iPad (full width), two on a
+ * phone, steppable a day at a time. The grid scrolls inside the tile and starts at the current time.
  */
 export function TodayCalendar({ events, members, today, tz, className = '' }: { events: CalendarEvent[]; members: Member[]; today: string; tz: string; className?: string }) {
   const [offset, setOffset] = useState(0)
   const first = addDays(today, offset)
-  const days = [first, addDays(first, 1)]
-  const title = offset === 0 ? 'Today and tomorrow' : `${fmt(first, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(days[1], { weekday: 'short', day: 'numeric', month: 'short' })}`
+  const wide = useMediaQuery('(min-width: 768px)')
+  const days = Array.from({ length: wide ? 4 : 2 }, (_, i) => addDays(first, i))
+  const last = days[days.length - 1]
+  const title = offset === 0 ? (wide ? 'Next four days' : 'Today and tomorrow') : `${fmt(first, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(last, { weekday: 'short', day: 'numeric', month: 'short' })}`
   const scroller = useRef<HTMLDivElement>(null)
 
   // Start the grid a little before now, so the morning doesn't push the afternoon out of view.
