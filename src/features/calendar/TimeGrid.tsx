@@ -56,7 +56,8 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
 
   return (
     <div className="select-none" data-testid="time-grid">
-      {/* Day headings */}
+      {/* Day headings and all-day events stay put while the hours scroll underneath. */}
+      <div className="sticky top-0 z-20 bg-surface night:bg-slate-900" data-testid="time-grid-header">
       <div className="grid gap-px" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map((day) => {
@@ -85,6 +86,7 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
           ))}
         </div>
       )}
+      </div>
 
       {/* Hours */}
       <div className="relative grid" style={{ gridTemplateColumns: cols, height }}>

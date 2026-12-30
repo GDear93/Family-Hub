@@ -40,11 +40,11 @@ vi.mock('../../lib/supabase', () => ({
 describe('TodayPage tiles', () => {
   beforeEach(() => localStorage.clear())
 
-  it('has the calendar across the top, then chores and one list', () => {
+  it('has the calendar down the left, then chores and one list', () => {
     render(<MemoryRouter><TodayPage /></MemoryRouter>)
     const tiles = screen.getByTestId('today-tiles').children
     expect([...tiles].map((t) => t.getAttribute('aria-label'))).toEqual(['Calendar', 'Chores', 'Shopping'])
-    expect(tiles[0].className).toContain('md:col-span-2')
+    expect(tiles[0].className).toContain('md:row-span-2')
     expect(screen.getByTestId('today-grid')).toBeInTheDocument()
   })
 

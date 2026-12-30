@@ -16,12 +16,12 @@ const show = () =>
 describe('TodayCalendar', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows four days on an iPad', () => {
+  it('shows three days on an iPad', () => {
     setWidth(true)
     show()
-    expect(screen.getByRole('heading', { name: 'Next four days' })).toBeInTheDocument()
-    for (const day of ['Wed', 'Thu', 'Fri', 'Sat']) expect(screen.getByText(day)).toBeInTheDocument()
-    expect(screen.queryByText('Sun')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Next three days' })).toBeInTheDocument()
+    for (const day of ['Wed', 'Thu', 'Fri']) expect(screen.getByText(day)).toBeInTheDocument()
+    expect(screen.queryByText('Sat')).not.toBeInTheDocument()
   })
 
   it('shows two days on a phone', () => {
