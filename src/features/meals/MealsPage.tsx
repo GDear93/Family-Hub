@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button, Card, ErrorText, SignInNeeded, TextField, PageHeader } from '../../components/ui'
 import { useNow } from '../../hooks/useNow'
 import { useHousehold } from '../../household/context'
+import { ImportRecipes } from './ImportRecipes'
 import { addDays } from '../../lib/recurrence'
 import { friendlyError, supabase } from '../../lib/supabase'
 import { HOUSEHOLD_TZ, todayInZone } from '../../lib/time'
@@ -215,6 +216,7 @@ export function MealsPage() {
                 <Button variant="secondary" onClick={() => setFinding((f) => !f)} aria-expanded={finding}>
                   Find recipes
                 </Button>
+                <ImportRecipes householdId={household.id} existingTitles={data.recipes.map((r) => r.title)} onDone={() => void refresh()} />
                 <Button onClick={() => setEditing('new')}>New recipe</Button>
               </div>
               {finding && (
