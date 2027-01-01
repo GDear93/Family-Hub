@@ -17,7 +17,8 @@ import { RecipeView } from './RecipeView'
 import { shoppingSuggestions } from './shopping'
 import { ShoppingPreview } from './ShoppingPreview'
 import { useMeals } from './useMeals'
-import { searchRecipes, tagsInUse } from './search'
+import { searchRecipes, splitTags, tagsInUse } from './search'
+import { TagFilter } from './TagFilter'
 import { Discover } from './Discover'
 import { FindRecipes } from './FindRecipes'
 import type { ImportedRecipe } from './importRecipe'
@@ -27,6 +28,14 @@ type Tab = 'plan' | 'recipes' | 'discover'
 // TheMealDB Discover tab is hidden for now (George prefers other recipe sources). Set to true to bring it back.
 const SHOW_DISCOVER = false
 const TABS: [Tab, string][] = [['plan', 'Meal plan'], ['recipes', 'Recipes'], ...(SHOW_DISCOVER ? ([['discover', 'Discover']] as [Tab, string][]) : [])]
+
+/** Recipe cards show just the key tags; recipes without any show their first few instead. */
+function cardTags(tags: string[]): string[] {
+  const { key } = splitTags(tags)
+  // "Under 15 min" already says it is under 30
+  const shown = key.includes('Under 15 min') ? key.filter((t) => t !== 'Under 30 min') : key
+  return shown.length > 0 ? shown : tags.slice(0, 3)
+}
 
 function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: string; recipe: Recipe; today: string; onDone: () => void }) {
   const [date, setDate] = useState(today)
@@ -230,23 +239,7 @@ export function MealsPage() {
                   />
                 </Card>
               )}
-              {allTags.length > 0 && (
-                <div className="flex flex-wrap gap-2" aria-label="Filter by tag">
-                  {allTags.map((t) => {
-                    const on = tagFilter.includes(t)
-                    return (
-                      <button key={t} type="button" aria-pressed={on} onClick={() => setTagFilter((f) => (on ? f.filter((x) => x !== t) : [...f, t]))} className={`min-h-10 rounded-full px-3 text-sm font-medium ${on ? 'bg-brand-800 text-white' : 'bg-surface text-slate-700 ring-1 ring-slate-300 night:bg-slate-900 night:text-slate-300 night:ring-slate-700'}`}>
-                        {t}
-                      </button>
-                    )
-                  })}
-                  {tagFilter.length > 0 && (
-                    <button type="button" className="min-h-10 px-2 text-sm text-brand-600 underline" onClick={() => setTagFilter([])}>
-                      Clear
-                    </button>
-                  )}
-                </div>
-              )}
+              <TagFilter tags={allTags} selected={tagFilter} onChange={setTagFilter} />
               {data.recipes.length > 0 && (search.trim() || tagFilter.length > 0) && (
                 <p className="text-sm text-slate-500" aria-live="polite">
                   {filtered.length === 0 ? 'No recipes match. Try fewer words or tags.' : `${filtered.length} recipe${filtered.length === 1 ? '' : 's'}`}
@@ -263,9 +256,9 @@ export function MealsPage() {
                         <span className="text-sm text-slate-500">
                           Serves {r.servings} · {r.ingredients.length} ingredient{r.ingredients.length === 1 ? '' : 's'}
                         </span>
-                        {r.tags.length > 0 && (
+                        {cardTags(r.tags).length > 0 && (
                           <span className="mt-1.5 flex flex-wrap gap-1">
-                            {r.tags.map((t) => (
+                            {cardTags(r.tags).map((t) => (
                               <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 night:bg-slate-800 night:text-slate-300">
                                 {t}
                               </span>
