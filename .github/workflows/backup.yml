@@ -1,5 +1,8 @@
 name: Backup
-# Nightly copy of the live database, kept as private workflow artifacts for 30 days.
+# Nightly copy of the live database, ENCRYPTED, kept as workflow artifacts for 30 days.
+# The repo is public, so anyone signed in to GitHub can download artifacts: only the
+# encrypted file is ever uploaded, using the BACKUP_PASSPHRASE secret (George keeps a copy
+# in his password manager; it's needed to restore). No passphrase = the run fails, uploads nothing.
 # Each run also restores the copy into a throwaway local Supabase and checks the row counts
 # match, so a broken backup is noticed straight away (GitHub emails the repo owner on failure).
 # The run itself keeps the free Supabase project active, so it never pauses for inactivity.
@@ -25,7 +28,14 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
+      - name: Check the backup passphrase is set
+        run: |
+          if [ ${#BACKUP_PASSPHRASE} -lt 20 ]; then
+            echo "::error::Add a BACKUP_PASSPHRASE repository secret (20+ characters) before backups can run. See docs/restore.md."
+            exit 1
+          fi
       - uses: actions/checkout@v5
       - uses: supabase/setup-cli@v1
         with:
@@ -74,10 +84,19 @@ jobs:
           done
           [ $fail -eq 0 ] || { echo "::error::Restored backup doesn't match the live database"; exit 1; }
 
-      - name: Keep the backup (30 days)
+      - name: Encrypt the backup
+        run: |
+          mkdir -p encrypted
+          tar czf - backup | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out encrypted/family-hub-backup.tar.gz.enc
+          # Prove it decrypts to the same files before trusting it.
+          mkdir -p check && openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in encrypted/family-hub-backup.tar.gz.enc | tar xzf - -C check
+          diff -r backup check/backup && echo "ok   encrypted backup decrypts correctly"
+          rm -rf check backup
+          ls -l encrypted
+      - name: Keep the encrypted backup (30 days)
         uses: actions/upload-artifact@v4
         with:
           name: family-hub-backup-${{ github.run_id }}
-          path: backup/
+          path: encrypted/family-hub-backup.tar.gz.enc
           retention-days: 30
           if-no-files-found: error

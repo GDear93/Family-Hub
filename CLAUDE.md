@@ -18,7 +18,7 @@ The full plan is in `docs/plan.md`. Read it at the start of every session and co
 - `scripts/test-db.sh <db-url>` runs the SQL RLS tests in `supabase/tests/*.test.sql` (CI does this against a local Supabase)
 - `scripts/google-sync-test/run.sh` runs the Google sync end-to-end test (needs Deno and PostgreSQL 16)
 - `scripts/test-db-local.sh` runs them without Docker on plain Postgres, in strict mode (no default grants, like the hosted project) and lenient mode (broad default grants, like local Supabase). Both must pass
-- Backups: `Backup` workflow nightly (dump, restore test, 30-day artifacts); restore steps in `docs/restore.md`
+- Backups: `Backup` workflow nightly (dump, restore test, then ENCRYPTED with the `BACKUP_PASSPHRASE` secret; 30-day artifacts). The repo is public, so never upload or log personal data unencrypted from any workflow. Restore steps in `docs/restore.md`
 - Supabase project ref: `dmbboqmtymzgfbppfyug`. Migrations reach production only via the Database workflow on `main`
 
 ## Rules that matter
