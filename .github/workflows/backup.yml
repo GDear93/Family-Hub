@@ -73,9 +73,11 @@ jobs:
           # some internal auth tables may not load; what matters is that every account does.
           psql "$DB" -q -c "set session_replication_role = replica" -f backup/auth-data.sql > /dev/null 2> auth-restore.log || true
           want=$(jq -r '."auth.users"' counts.json); got=$(psql "$DB" -tAc "select count(*) from auth.users")
-          if [ "$want" = "$got" ]; then echo "ok   accounts: $got"; else echo "::warning::Accounts restored $got of $want (version differences):"; grep ERROR auth-restore.log | head -3; fi
-          # Family data must restore cleanly.
-          psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -c "truncate private.app_admins" -f backup/data.sql > /dev/null
+          if [ "$want" = "$got" ]; then echo "ok   accounts: $got"; else echo "::warning::Accounts restored $got of $want (version differences, $(grep -c ERROR auth-restore.log) errors)"; fi
+          # Family data must restore cleanly. Logs are public and psql quotes the failing row, so only
+          # the table and line number are ever printed.
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -c "truncate private.app_admins" -f backup/data.sql > /dev/null 2> data-restore.log || {
+            echo "::error::The backup didn't restore: $(grep -oE 'COPY [a-z_]+, line [0-9]+' data-restore.log | head -1)"; exit 1; }
           fail=0
           for t in $APP_TABLES; do
             want=$(jq -r --arg t "$t" '.[$t]' counts.json)
@@ -90,7 +92,7 @@ jobs:
           tar czf - backup | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out encrypted/family-hub-backup.tar.gz.enc
           # Prove it decrypts to the same files before trusting it.
           mkdir -p check && openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in encrypted/family-hub-backup.tar.gz.enc | tar xzf - -C check
-          diff -r backup check/backup && echo "ok   encrypted backup decrypts correctly"
+          diff -rq backup check/backup && echo "ok   encrypted backup decrypts correctly"
           rm -rf check backup
           ls -l encrypted
       - name: Keep the encrypted backup (30 days)
