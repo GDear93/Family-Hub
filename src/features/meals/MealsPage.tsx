@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, Card, ErrorText, SignInNeeded, TextField, PageHeader } from '../../components/ui'
-import { useNow } from '../../hooks/useNow'
+import { useToday } from '../../hooks/useToday'
 import { useHousehold } from '../../household/context'
 import { ImportRecipes } from './ImportRecipes'
 import { addDays } from '../../lib/recurrence'
 import { friendlyError, supabase } from '../../lib/supabase'
-import { HOUSEHOLD_TZ, todayInZone } from '../../lib/time'
+import { HOUSEHOLD_TZ } from '../../lib/time'
 import type { MealSlot, Recipe } from '../../lib/types'
 import { fmt, startOfWeek } from '../calendar/dates'
 import { useLists } from '../lists/useLists'
@@ -80,7 +80,7 @@ function PlanRecipe({ householdId, recipe, today, onDone }: { householdId: strin
 export function MealsPage() {
   const { household } = useHousehold()
   const tz = household?.timezone ?? HOUSEHOLD_TZ
-  const today = todayInZone(useNow(60_000), tz)
+  const today = useToday(tz)
   const [tab, setTab] = useState<Tab>('plan')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(today))
   const { data, error, refresh } = useMeals(household?.id, weekStart, addDays(weekStart, 6))
@@ -99,11 +99,12 @@ export function MealsPage() {
   const currentItems = useMemo(() => (shopping ? lists.data.items.filter((i) => i.list_id === shopping.id && !i.done).map((i) => ({ id: i.id, text: i.text })) : []), [lists.data.items, shopping])
   const suggestions = useMemo(() => shoppingSuggestions(data.plan, data.recipes, currentItems), [data.plan, data.recipes, currentItems])
 
+  const filtered = useMemo(() => searchRecipes(data.recipes, search, tagFilter), [data.recipes, search, tagFilter])
+  const allTags = useMemo(() => tagsInUse(data.recipes), [data.recipes])
+
   if (!household || !supabase) return <SignInNeeded title="Meals" />
 
   const recipe = data.recipes.find((r) => r.id === viewing) ?? null
-  const filtered = searchRecipes(data.recipes, search, tagFilter)
-  const allTags = tagsInUse(data.recipes)
   const openRecipe = (id: string) => {
     setTab('recipes')
     setEditing(null)

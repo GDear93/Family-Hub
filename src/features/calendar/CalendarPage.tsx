@@ -1,11 +1,11 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, Card, ErrorText, MemberDot, SignInNeeded, PageHeader } from '../../components/ui'
-import { useNow } from '../../hooks/useNow'
+import { useToday } from '../../hooks/useToday'
 import { useHousehold } from '../../household/context'
 import { addDays } from '../../lib/recurrence'
 import { supabase } from '../../lib/supabase'
-import { HOUSEHOLD_TZ, todayInZone } from '../../lib/time'
+import { HOUSEHOLD_TZ } from '../../lib/time'
 import type { CalendarEvent, Member } from '../../lib/types'
 import { addMonths, fmt, monthGrid, startOfMonth, startOfWeek } from './dates'
 import { EventForm } from './EventForm'
@@ -51,7 +51,7 @@ function EventChip({ o, day, members, tz, onOpen, large = false }: { o: Occurren
 export function CalendarPage() {
   const { household, members } = useHousehold()
   const tz = household?.timezone ?? HOUSEHOLD_TZ
-  const today = todayInZone(useNow(60_000), tz)
+  const today = useToday(tz)
   const { data: events, error, refresh } = useEvents(household?.id)
   const [view, setView] = useState<View>(() => (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches ? 'week' : 'day'))
   const [anchor, setAnchor] = useState(today)

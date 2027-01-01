@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { clearLiveQueryCache } from '../hooks/useLiveQuery'
 import { supabase } from '../lib/supabase'
 import { AuthContext, type AuthState } from './context'
 
@@ -19,7 +20,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
-      if (event === 'SIGNED_OUT') setRecovering(false)
+      if (event === 'SIGNED_OUT') {
+        setRecovering(false)
+        clearLiveQueryCache()
+      }
     })
     return () => {
       active = false

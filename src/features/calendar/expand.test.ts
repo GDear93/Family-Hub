@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '../../lib/types'
 import { timeIn } from '../../lib/zoned'
 import { expandEvents, onDay, timeLabel } from './expand'
@@ -63,5 +63,31 @@ describe('timeLabel', () => {
     const [overnight] = expandEvents([ev({ starts_at: '2026-12-21T22:00:00Z', ends_at: '2026-12-22T07:00:00Z' })], '2026-12-21', '2026-12-22')
     expect(timeLabel(overnight, '2026-12-21')).toBe('from 22:00')
     expect(timeLabel(overnight, '2026-12-22')).toBe('until 07:00')
+  })
+})
+
+describe('expandEvents with a big calendar', () => {
+  const many = Array.from({ length: 800 }, (_, i) => {
+    const start = Date.UTC(2024, 0, 1 + i * 2, 22, 30)
+    const allDay = i % 3 === 0
+    return {
+      id: String(i), title: `E${i}`, all_day: allDay, exdates: [], rrule: i % 40 === 0 ? 'FREQ=WEEKLY;BYDAY=MO' : null,
+      starts_at: new Date(start).toISOString(), ends_at: new Date(start + (i % 50 === 1 ? 9 * 86_400_000 : 3_600_000)).toISOString(),
+    }
+  })
+
+  it('finds the same occurrences for a short range as for a long one', () => {
+    for (const day of ['2026-03-28', '2026-03-29', '2026-10-25', '2027-01-01']) {
+      const long = onDay(expandEvents(many as never, '2026-01-01', '2027-02-28'), day).map((o) => o.key)
+      expect(onDay(expandEvents(many as never, day, day), day).map((o) => o.key)).toEqual(long)
+    }
+  })
+
+  it('does not build a new date formatter per event', () => {
+    expandEvents(many as never, '2027-01-01', '2027-01-03')
+    const spy = vi.spyOn(Intl, 'DateTimeFormat')
+    expandEvents(many as never, '2027-01-01', '2027-01-03')
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 })

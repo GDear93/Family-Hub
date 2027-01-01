@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDays } from '../../lib/recurrence'
@@ -11,11 +11,11 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
  * The Today screen's calendar tile: three days as a time grid on iPad (left column), two on a
  * phone, steppable a day at a time. The grid scrolls inside the tile and starts at the current time.
  */
-export function TodayCalendar({ events, members, today, tz, className = '' }: { events: CalendarEvent[]; members: Member[]; today: string; tz: string; className?: string }) {
+export const TodayCalendar = memo(function TodayCalendar({ events, members, today, tz, className = '' }: { events: CalendarEvent[]; members: Member[]; today: string; tz: string; className?: string }) {
   const [offset, setOffset] = useState(0)
   const first = addDays(today, offset)
   const wide = useMediaQuery('(min-width: 768px)')
-  const days = Array.from({ length: wide ? 3 : 2 }, (_, i) => addDays(first, i))
+  const days = useMemo(() => Array.from({ length: wide ? 3 : 2 }, (_, i) => addDays(first, i)), [first, wide])
   const last = days[days.length - 1]
   const title = offset === 0 ? (wide ? 'Next three days' : 'Today and tomorrow') : `${fmt(first, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(last, { weekday: 'short', day: 'numeric', month: 'short' })}`
   const scroller = useRef<HTMLDivElement>(null)
@@ -56,4 +56,4 @@ export function TodayCalendar({ events, members, today, tz, className = '' }: { 
       </div>
     </section>
   )
-}
+})

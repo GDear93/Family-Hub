@@ -39,10 +39,14 @@ export function expandEvents<E extends EventLike>(events: E[], from: string, to:
   const rangeStart = zonedToUtc(from, '00:00', tz).getTime()
   const rangeEnd = zonedToUtc(addDays(to, 1), '00:00', tz).getTime()
   const out: Occurrence<E>[] = []
+  // Two days either side is more than any timezone or clock change can shift an event.
+  const margin = 2 * 86_400_000
 
   for (const event of events) {
     const start = new Date(event.starts_at)
     const end = new Date(event.ends_at)
+    // Most events are nowhere near the range: skip them before the slower timezone work.
+    if (start.getTime() >= rangeEnd + margin || (!event.rrule && end.getTime() <= rangeStart - margin && start.getTime() <= rangeStart - margin)) continue
     const startDate = dateIn(start, tz)
     const startTime = timeIn(start, tz)
     const duration = end.getTime() - start.getTime()

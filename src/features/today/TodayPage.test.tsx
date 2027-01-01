@@ -11,7 +11,7 @@ vi.mock('../../household/context', () => ({ useHousehold: () => ({ me, members: 
 vi.mock('../calendar/useEvents', () => ({ useEvents: () => ({ ...empty, data: [] }) }))
 vi.mock('../chores/TodayChores', () => ({ TodayChores: () => null }))
 vi.mock('../chores/useChores', () => ({ useChores: () => empty }))
-vi.mock('../meals/useMeals', () => ({ useMeals: () => empty }))
+vi.mock('../meals/useMeals', () => ({ useTodayMeals: () => ({ ...empty, data: [] }) }))
 vi.mock('./WeatherCard', () => ({ WeatherCard: () => null }))
 vi.mock('../lists/useLists', () => ({
   useLists: () => ({
