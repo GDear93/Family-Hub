@@ -53,3 +53,26 @@ test('iPad Today: calendar down the left, chores and a list on the right, fittin
   expect(rail.width).toBeLessThan(110)
   await page.screenshot({ path: 'test-results/ipad-today.png' })
 })
+
+test('iPad Today: every layout fits the screen, and the choice is kept', async ({ page }, info) => {
+  test.skip(info.project.name !== 'ipad-landscape', 'iPad layout only')
+  await page.goto('/')
+  const viewport = page.viewportSize()!
+  await page.getByRole('button', { name: 'Layout' }).click()
+  for (const [name, count] of [['Big left, three right', 4], ['Big top', 3], ['Four equal', 4], ['Two halves', 2], ['Three columns', 3]] as const) {
+    await page.getByRole('radio', { name, exact: true }).click()
+    const tiles = page.getByTestId('today-tiles').locator(':scope > section')
+    await expect(tiles).toHaveCount(count)
+    for (let i = 0; i < count; i++) {
+      const b = (await tiles.nth(i).boundingBox())!
+      expect(b.height).toBeGreaterThan(150)
+      expect(b.x + b.width).toBeLessThanOrEqual(viewport.width + 1)
+      expect(b.y + b.height).toBeLessThanOrEqual(viewport.height + 1)
+    }
+  }
+  await page.getByLabel('Tile 1').selectOption({ label: 'Meals' })
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.reload()
+  const first = page.getByTestId('today-tiles').locator(':scope > section').first()
+  await expect(first).toHaveAttribute('aria-label', 'Meals')
+})

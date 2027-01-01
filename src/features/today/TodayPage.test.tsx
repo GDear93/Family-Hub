@@ -68,4 +68,32 @@ describe('TodayPage tiles', () => {
     expect(await screen.findByLabelText('Untick Milk')).toBeInTheDocument()
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ done: true }))
   })
+
+  const tileNames = () => [...screen.getByTestId('today-tiles').children].map((t) => t.getAttribute('aria-label'))
+
+  it('changes the layout and remembers it', () => {
+    const { unmount } = render(<MemoryRouter><TodayPage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Layout' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Four equal' }))
+    expect(tileNames()).toEqual(['Calendar', 'Chores', 'Shopping', 'Meals'])
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    render(<MemoryRouter><TodayPage /></MemoryRouter>)
+    expect(tileNames()).toEqual(['Calendar', 'Chores', 'Shopping', 'Meals'])
+  })
+
+  it('swaps tiles, can show two lists, and keeps left-out tiles underneath', () => {
+    render(<MemoryRouter initialEntries={['/?layout']}><TodayPage /></MemoryRouter>)
+    fireEvent.change(screen.getByLabelText('Tile 1'), { target: { value: 'chores' } })
+    expect(tileNames()).toEqual(['Chores', 'Calendar', 'Shopping'])
+    fireEvent.change(screen.getByLabelText('Tile 2'), { target: { value: 'list2' } })
+    expect(tileNames()).toEqual(['Chores', 'House jobs', 'Shopping'])
+    expect(screen.getByRole('region', { name: 'Calendar' })).toBeInTheDocument()
+    // Choosing the other tile's list swaps them rather than showing it twice.
+    fireEvent.change(screen.getByLabelText('Choose which list to show'), { target: { value: 'l2' } })
+    expect(tileNames()).toEqual(['Chores', 'Shopping', 'House jobs'])
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(tileNames()).toEqual(['Calendar', 'Chores', 'House jobs'])
+  })
 })
