@@ -7,17 +7,20 @@ import { TimeGrid } from '../calendar/TimeGrid'
 import { fmt } from '../calendar/dates'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 
+const TITLES = ['Today', 'Today and tomorrow', 'Next three days', 'Next four days', 'Next five days']
+
 /**
- * The Today screen's calendar tile: three days as a time grid on iPad (left column), two on a
- * phone, steppable a day at a time. The grid scrolls inside the tile and starts at the current time.
+ * The Today screen's calendar tile: one to five days as a time grid on iPad (three unless
+ * changed), two on a phone, steppable a day at a time. The grid scrolls inside the tile and starts at the current time.
  */
-export const TodayCalendar = memo(function TodayCalendar({ events, members, today, tz, className = '' }: { events: CalendarEvent[]; members: Member[]; today: string; tz: string; className?: string }) {
+export const TodayCalendar = memo(function TodayCalendar({ events, members, today, tz, className = '', wideDays = 3 }: { events: CalendarEvent[]; members: Member[]; today: string; tz: string; className?: string; /** Days shown on iPad. */ wideDays?: number }) {
   const [offset, setOffset] = useState(0)
   const first = addDays(today, offset)
   const wide = useMediaQuery('(min-width: 768px)')
-  const days = useMemo(() => Array.from({ length: wide ? 3 : 2 }, (_, i) => addDays(first, i)), [first, wide])
+  const count = wide ? wideDays : 2
+  const days = useMemo(() => Array.from({ length: count }, (_, i) => addDays(first, i)), [first, count])
   const last = days[days.length - 1]
-  const title = offset === 0 ? (wide ? 'Next three days' : 'Today and tomorrow') : `${fmt(first, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(last, { weekday: 'short', day: 'numeric', month: 'short' })}`
+  const title = offset === 0 ? TITLES[count - 1] : count === 1 ? fmt(first, { weekday: 'long', day: 'numeric', month: 'long' }) : `${fmt(first, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmt(last, { weekday: 'short', day: 'numeric', month: 'short' })}`
   const scroller = useRef<HTMLDivElement>(null)
 
   // Start the grid a little before now, so the morning doesn't push the afternoon out of view.

@@ -1,4 +1,6 @@
+import { LayoutGrid } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getNightSetting, getTheme, setNightSetting, setTheme, THEMES, type NightSetting, type ThemeId } from '../../lib/theme'
 
 const NIGHT_OPTIONS: [NightSetting, string][] = [
@@ -65,6 +67,10 @@ export function Appearance() {
           ))}
         </select>
       </div>
+      <Link to="/?layout" className="hidden min-h-11 items-center gap-2 font-semibold text-brand-700 md:inline-flex night:text-brand-200">
+        <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+        Arrange the Today screen
+      </Link>
       <p className="text-sm text-slate-500">Saved on this device only, so the kitchen iPad can look different from your phone.</p>
     </div>
   )
