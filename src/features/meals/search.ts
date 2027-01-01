@@ -64,3 +64,17 @@ export function tagsInUse(recipes: Recipe[]): string[] {
     }
   return [...counts.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map((c) => c.label)
 }
+
+/** Tags shown as buttons, in this order. Every other tag lives in the "More tags" drop-down. */
+export const KEY_TAGS = ['Under 15 min', 'Under 30 min', 'Chicken', 'Beef', 'Pork', 'Lamb', 'Fish', 'Prawns', 'Vegetarian', 'Rice', 'Pasta', 'Noodles', 'Potatoes']
+
+const KEY_ORDER = new Map(KEY_TAGS.map((t, i) => [t.toLowerCase(), i]))
+
+/** Splits tags into the key ones (in KEY_TAGS order) and the rest (alphabetical). */
+export function splitTags(tags: string[]): { key: string[]; other: string[] } {
+  const rank = (t: string) => KEY_ORDER.get(t.toLowerCase())
+  return {
+    key: tags.filter((t) => rank(t) !== undefined).sort((a, b) => rank(a)! - rank(b)!),
+    other: tags.filter((t) => rank(t) === undefined).sort((a, b) => a.localeCompare(b)),
+  }
+}

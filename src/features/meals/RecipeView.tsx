@@ -100,6 +100,15 @@ export function RecipeView({ recipe, householdId, shoppingListId, currentItems, 
         </section>
       )}
 
+      {recipe.tags.length > 0 && (
+        <ul aria-label="Tags" className="flex flex-wrap gap-1">
+          {recipe.tags.map((t) => (
+            <li key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 night:bg-slate-800 night:text-slate-300">
+              {t}
+            </li>
+          ))}
+        </ul>
+      )}
       {recipe.notes && <p className="rounded-control bg-amber-50 p-3 text-amber-900">{recipe.notes}</p>}
       {recipe.source_url && (
         <a href={recipe.source_url} target="_blank" rel="noreferrer noopener" className="inline-block min-h-11 py-2 text-brand-600 underline">
