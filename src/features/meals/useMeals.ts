@@ -32,3 +32,25 @@ export function useMeals(householdId: string | null | undefined, from: string, t
     { recipes: [], plan: [] },
   )
 }
+
+export interface TodayMeal {
+  id: string
+  slot: PlannedMeal['slot']
+  title: string
+}
+
+/** Just today's planned meals, by name: the Today screen doesn't need the whole recipe bank. */
+export function useTodayMeals(householdId: string | null | undefined, date: string) {
+  return useLiveQuery<TodayMeal[]>(
+    `today-meals:${date}`,
+    householdId,
+    ['recipes', 'meal_plan'],
+    async () => {
+      if (!supabase || !householdId) return []
+      const res = await supabase.from('meal_plan').select('id, slot, note, recipes(title)').eq('household_id', householdId).eq('date', date).order('created_at')
+      type Row = { id: string; slot: PlannedMeal['slot']; note: string | null; recipes: { title: string } | null }
+      return (unwrap(res) as unknown as Row[]).map((m) => ({ id: m.id, slot: m.slot, title: m.recipes?.title ?? m.note ?? '' }))
+    },
+    [],
+  )
+}

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Button, Card, ErrorText, MemberDot, SignInNeeded, PageHeader } from '../../components/ui'
-import { useNow } from '../../hooks/useNow'
+import { useToday } from '../../hooks/useToday'
 import { useHousehold } from '../../household/context'
 import { describeRepeat } from '../../lib/recurrence'
 import { friendlyError, supabase } from '../../lib/supabase'
-import { todayInZone } from '../../lib/time'
 import type { Chore } from '../../lib/types'
 import { ChoreForm } from './ChoreForm'
 import { TodayChores } from './TodayChores'
@@ -12,7 +11,7 @@ import { useChores } from './useChores'
 
 export function ChoresPage() {
   const { household, members, me } = useHousehold()
-  const today = todayInZone(useNow(60_000), household?.timezone)
+  const today = useToday(household?.timezone)
   const { data, error: loadError, refresh } = useChores(household?.id, today)
   const [editing, setEditing] = useState<Chore | 'new' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)

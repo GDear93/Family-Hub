@@ -1,4 +1,5 @@
 import { addDays, weekdayIndex } from '../../lib/recurrence'
+import { formatter } from '../../lib/zoned'
 
 /** Monday of the week containing `date`. */
 export function startOfWeek(date: string): string {
@@ -18,7 +19,7 @@ export function addMonths(date: string, n: number): string {
 /** Formats a 'YYYY-MM-DD' date (no timezone shifts). */
 export function fmt(date: string, options: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return formatter('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
 /** The 6×7 grid of dates shown for the month containing `date` (Monday first). */

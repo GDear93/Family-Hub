@@ -10,6 +10,8 @@ vi.mock('../../lib/supabase', () => {
     const b = {
       select: () => b,
       eq: () => b,
+      order: () => b,
+      range: () => b,
       maybeSingle: async () => ({ data: { id: 'h1', name: 'The Dears' }, error: null }),
       then: (resolve: (v: unknown) => void) => resolve({ data: [{ id: `${table}-1` }], error: null }),
     }

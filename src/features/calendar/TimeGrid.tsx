@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { timeIn } from '../../lib/zoned'
 import type { CalendarEvent, Member } from '../../lib/types'
 import { fmt } from './dates'
@@ -26,33 +26,36 @@ function useNowMinutes(tz: string): number {
   return mins
 }
 
+function Chip({ o, onOpen, children, className, style }: { o: Occurrence; onOpen?: (o: Occurrence) => void; children: ReactNode; className: string; style: CSSProperties }) {
+  return onOpen ? (
+    <button type="button" onClick={() => onOpen(o)} className={`${className} text-left`} style={style} aria-label={`${o.event.title}`}>
+      {children}
+    </button>
+  ) : (
+    <div className={className} style={style} title={o.event.title}>
+      {children}
+    </div>
+  )
+}
+
 /**
  * A calendar-app style time grid: one column per day, hours down the side, timed events placed
  * by time (side by side when they overlap) and all-day events in a strip along the top.
  */
 export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, onOpen }: { days: string[]; events: CalendarEvent[]; members: Member[]; today: string; tz: string; hourHeight?: number; onOpen?: (o: Occurrence) => void }) {
-  const occ = expandEvents(events, days[0], days[days.length - 1], tz)
-  const perDay = days.map((day) => {
-    const list = onDay(occ, day, tz)
-    return { day, allDay: list.filter((o) => o.allDay), placed: layoutDay(list, day, tz) }
-  })
+  const perDay = useMemo(() => {
+    const occ = expandEvents(events, days[0], days[days.length - 1], tz)
+    return days.map((day) => {
+      const list = onDay(occ, day, tz)
+      return { day, allDay: list.filter((o) => o.allDay), placed: layoutDay(list, day, tz) }
+    })
+  }, [events, days, tz])
   const [from, to] = hourRange(perDay.flatMap((d) => d.placed))
   const hours = Array.from({ length: to - from }, (_, i) => from + i)
   const height = (to - from) * hourHeight
   const nowMin = useNowMinutes(tz)
   const hasAllDay = perDay.some((d) => d.allDay.length > 0)
   const cols = `3rem repeat(${days.length}, minmax(0, 1fr))`
-
-  const Chip = ({ o, children, className, style }: { o: Occurrence; children: React.ReactNode; className: string; style: React.CSSProperties }) =>
-    onOpen ? (
-      <button type="button" onClick={() => onOpen(o)} className={`${className} text-left`} style={style} aria-label={`${o.event.title}`}>
-        {children}
-      </button>
-    ) : (
-      <div className={className} style={style} title={o.event.title}>
-        {children}
-      </div>
-    )
 
   return (
     <div className="select-none" data-testid="time-grid">
@@ -78,7 +81,7 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
           {perDay.map(({ day, allDay }) => (
             <div key={day} className="min-w-0 space-y-0.5 px-0.5">
               {allDay.map((o) => (
-                <Chip key={o.key} o={o} className="block w-full truncate rounded-md px-1.5 py-0.5 text-xs font-semibold text-white" style={{ backgroundColor: colourFor(o, members) }}>
+                <Chip key={o.key} o={o} onOpen={onOpen} className="block w-full truncate rounded-md px-1.5 py-0.5 text-xs font-semibold text-white" style={{ backgroundColor: colourFor(o, members) }}>
                   {o.event.title}
                 </Chip>
               ))}
@@ -111,6 +114,7 @@ export function TimeGrid({ days, events, members, today, tz, hourHeight = 44, on
                 const short = h < 36
                 return (
                   <Chip
+                    onOpen={onOpen}
                     key={p.o.key}
                     o={p.o}
                     className="absolute overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-xs leading-tight"

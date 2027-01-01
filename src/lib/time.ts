@@ -1,9 +1,11 @@
+import { formatter } from '../../supabase/functions/_shared/zoned.ts'
+
 /** Household timezone. Phase 1 moves this onto the households table. */
 export const HOUSEHOLD_TZ = 'Europe/London'
 
 /** Hour (0-23) of `date` in the household timezone, independent of the device's own timezone. */
 export function hourInZone(date: Date, timeZone = HOUSEHOLD_TZ): number {
-  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(date)
+  const parts = formatter('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(date)
   return Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
 }
 
@@ -21,14 +23,14 @@ export function greeting(date: Date, timeZone = HOUSEHOLD_TZ): string {
 }
 
 export function formatClock(date: Date, timeZone = HOUSEHOLD_TZ): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).format(date)
+  return formatter('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).format(date)
 }
 
 export function formatLongDate(date: Date, timeZone = HOUSEHOLD_TZ): string {
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(date)
+  return formatter('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(date)
 }
 
 /** Today's calendar date ('YYYY-MM-DD') in the household timezone. */
 export function todayInZone(now: Date = new Date(), timeZone = HOUSEHOLD_TZ): string {
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(now)
+  return formatter('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(now)
 }

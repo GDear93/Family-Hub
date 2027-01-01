@@ -1,4 +1,4 @@
-import { unwrap, useLiveQuery } from '../../hooks/useLiveQuery'
+import { fetchAll, useLiveQuery } from '../../hooks/useLiveQuery'
 import { supabase } from '../../lib/supabase'
 import type { CalendarEvent } from '../../lib/types'
 
@@ -10,13 +10,18 @@ export function useEvents(householdId: string | null | undefined) {
     ['events', 'event_members'],
     async () => {
       if (!supabase || !householdId) return []
-      const res = await supabase
-        .from('events')
-        .select('id, title, notes, location, all_day, starts_at, ends_at, rrule, exdates, countdown, reminder_minutes, read_only, event_members(member_id)')
-        .eq('household_id', householdId)
-        .order('starts_at')
+      const client = supabase
       type Row = Omit<CalendarEvent, 'member_ids'> & { event_members: { member_id: string }[] }
-      return (unwrap(res) as Row[]).map(({ event_members, ...e }) => ({ ...e, exdates: e.exdates ?? [], member_ids: event_members.map((m) => m.member_id) }))
+      const rows = await fetchAll<Row>((from, to) =>
+        client
+          .from('events')
+          .select('id, title, notes, location, all_day, starts_at, ends_at, rrule, exdates, countdown, reminder_minutes, read_only, event_members(member_id)')
+          .eq('household_id', householdId)
+          .order('starts_at')
+          .order('id')
+          .range(from, to),
+      )
+      return rows.map(({ event_members, ...e }) => ({ ...e, exdates: e.exdates ?? [], member_ids: event_members.map((m) => m.member_id) }))
     },
     [],
   )

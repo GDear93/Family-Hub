@@ -1,3 +1,4 @@
+import { fetchAll } from '../hooks/useLiveQuery'
 import { supabase } from './supabase'
 
 /** Household tables included in an export (everything a family has put into the app). */
@@ -16,6 +17,13 @@ export const EXPORT_TABLES = [
   'notification_settings',
 ] as const
 
+/** Tables without an `id` column, and what to order them by instead. */
+const ORDER_BY: Partial<Record<(typeof EXPORT_TABLES)[number], string[]>> = {
+  chore_assignees: ['chore_id', 'member_id'],
+  event_members: ['event_id', 'member_id'],
+  notification_settings: ['member_id'],
+}
+
 export interface HouseholdExport {
   exported_at: string
   household: Record<string, unknown> | null
@@ -33,11 +41,19 @@ export async function exportHousehold(householdId: string, now = new Date()): Pr
   const household = await client.from('households').select('*').eq('id', householdId).maybeSingle()
   if (household.error) throw new Error(household.error.message)
   const out: HouseholdExport = { exported_at: now.toISOString(), household: household.data as Record<string, unknown> | null }
-  const results = await Promise.all(EXPORT_TABLES.map((t) => client.from(t).select('*').eq('household_id', householdId)))
-  results.forEach((r, i) => {
-    if (r.error) throw new Error(`${EXPORT_TABLES[i]}: ${r.error.message}`)
-    out[EXPORT_TABLES[i]] = r.data
-  })
+  await Promise.all(
+    EXPORT_TABLES.map(async (t) => {
+      try {
+        out[t] = await fetchAll((from, to) => {
+          let query = client.from(t).select('*').eq('household_id', householdId)
+          for (const column of ORDER_BY[t] ?? ['id']) query = query.order(column)
+          return query.range(from, to)
+        })
+      } catch (e) {
+        throw new Error(`${t}: ${e instanceof Error ? e.message : String(e)}`, { cause: e })
+      }
+    }),
+  )
   return out
 }
 

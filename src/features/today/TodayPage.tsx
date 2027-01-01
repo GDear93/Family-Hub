@@ -1,16 +1,17 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNow } from '../../hooks/useNow'
+import { useToday } from '../../hooks/useToday'
 import { useWakeLock } from '../../hooks/useWakeLock'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, CloudSun, ShoppingBasket, Timer, type LucideIcon } from 'lucide-react'
 import { SECTION_BG, SECTION_ICONS, type Section } from '../../components/icons'
-import { formatClock, formatLongDate, greeting, todayInZone } from '../../lib/time'
+import { formatClock, formatLongDate, greeting } from '../../lib/time'
 import { useHousehold } from '../../household/context'
 import { TodayChores } from '../chores/TodayChores'
 import { useChores } from '../chores/useChores'
 import { useLists } from '../lists/useLists'
 import { useEvents } from '../calendar/useEvents'
-import { useMeals } from '../meals/useMeals'
+import { useTodayMeals } from '../meals/useMeals'
 import { SLOTS } from '../meals/slots'
 import { countdownLabel, upcomingCountdowns } from '../calendar/countdowns'
 import { WeatherCard } from './WeatherCard'
@@ -66,16 +67,32 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-slate-500 night:text-slate-400">{children}</p>
 }
 
-export function TodayPage() {
+// The clock ticks in its own small components so the rest of the screen isn't redrawn with it.
+function Greeting() {
+  return <h1 className="text-2xl font-bold">{greeting(useNow())}</h1>
+}
+
+function Clock() {
   const now = useNow()
+  return (
+    <div className="text-right leading-tight">
+      <p className="font-display text-2xl font-bold tabular-nums" data-testid="clock">
+        {formatClock(now)}
+      </p>
+      <p className="text-sm font-medium text-slate-500 night:text-slate-400">{formatLongDate(now)}</p>
+    </div>
+  )
+}
+
+export function TodayPage() {
   const { me, household, members } = useHousehold()
-  const today = todayInZone(now, household?.timezone)
+  const today = useToday(household?.timezone)
   const chores = useChores(household?.id, today)
   const lists = useLists(household?.id)
   const events = useEvents(household?.id)
   const tz = household?.timezone ?? 'Europe/London'
-  const meals = useMeals(household?.id, today, today)
-  const countdowns = upcomingCountdowns(events.data, today, tz)
+  const meals = useTodayMeals(household?.id, today)
+  const countdowns = useMemo(() => upcomingCountdowns(events.data, today, tz), [events.data, today, tz])
   const shopping = lists.data.lists.find((l) => l.kind === 'shopping')
   // The list tile shows one list, chosen per device (the wall iPad keeps its choice).
   const [chosenList, setChosenList] = useState<string | null>(() => readSetting(LIST_KEY))
@@ -94,9 +111,7 @@ export function TodayPage() {
       {/* iPad: header plus a 2×2 of the four main tiles, filling the screen. Phone: stacked. */}
       <div className="flex flex-col gap-4 p-4 md:h-full md:p-5">
       <header className="flex shrink-0 items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">
-          {greeting(now)}
-        </h1>
+        <Greeting />
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -107,12 +122,7 @@ export function TodayPage() {
           >
             {displayMode ? (wake.active ? 'Staying awake' : 'Keep-awake unsupported') : 'Keep awake'}
           </button>
-          <div className="text-right leading-tight">
-            <p className="font-display text-2xl font-bold tabular-nums" data-testid="clock">
-              {formatClock(now)}
-            </p>
-            <p className="text-sm font-medium text-slate-500 night:text-slate-400">{formatLongDate(now)}</p>
-          </div>
+          <Clock />
         </div>
       </header>
 
@@ -162,17 +172,17 @@ export function TodayPage() {
       {/* Below the fold on iPad: scroll down for meals, weather and countdowns. */}
       <div className="grid gap-4 px-4 pb-4 md:grid-cols-3 md:px-5 md:pb-5">
         <Card title="Meals" to="/meals" icon="meals">
-          {meals.data.plan.length === 0 ? (
+          {meals.data.length === 0 ? (
             <Empty>Nothing planned today.</Empty>
           ) : (
             <ul className="space-y-2">
               {SLOTS.map(({ slot, label }) => {
-                const planned = meals.data.plan.filter((m) => m.slot === slot)
+                const planned = meals.data.filter((m) => m.slot === slot)
                 if (planned.length === 0) return null
                 return (
                   <li key={slot}>
                     <span className="block text-sm text-slate-500">{label}</span>
-                    <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{planned.map((m) => meals.data.recipes.find((r) => r.id === m.recipe_id)?.title ?? m.note).join(', ')}</span>
+                    <span className="block text-lg font-medium text-slate-900 night:text-slate-100">{planned.map((m) => m.title).join(', ')}</span>
                   </li>
                 )
               })}
